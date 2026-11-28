@@ -709,28 +709,28 @@ function Dashboard({
 
               {challenges && challenges.length > 0 && (
                 <div className="brawl-accent-card mt-4 rounded-2xl border-fuchsia-300/60 bg-fuchsia-900/70 px-4 py-3">
-                  <h3 className="brawl-subtitle text-lg font-black text-fuchsia-100">🏆 Weekly Challenge</h3>
+                  <h3 className="brawl-subtitle text-lg font-black text-fuchsia-100">🏆 Výzvy rodiny</h3>
                   <p className="mt-1 text-xs font-semibold text-fuchsia-200/90">Společná rodinná výzva – získejte skupinový bonus!</p>
-                  {challenges[0] ? (
-                    <div className="mt-3 rounded-xl border-2 border-slate-900 bg-fuchsia-950/80 px-3 py-3">
-                      <div className="text-sm font-black text-fuchsia-100">{challenges[0].title}</div>
+                  {challenges.map((challenge) => (
+                    <div key={challenge.id} className="mt-3 rounded-xl border-2 border-slate-900 bg-fuchsia-950/80 px-3 py-3">
+                      <div className="text-sm font-black text-fuchsia-100">{challenge.title}</div>
                       <div className="mt-2 text-xs text-fuchsia-200/85">
-                        Cíl: {challenges[0].current_progress || 0} / {challenges[0].target} úkolů
+                        Cíl: {challenge.current_progress || 0} / {challenge.target} úkolů
                       </div>
                       <div className="mt-2 h-2 rounded-full bg-fuchsia-950 border border-slate-900">
                         <div
                           className="h-full rounded-full bg-gradient-to-r from-fuchsia-500 to-pink-500"
-                          style={{ width: `${Math.min(100, ((challenges[0].current_progress || 0) / challenges[0].target) * 100)}%` }}
+                          style={{ width: `${Math.min(100, ((challenge.current_progress || 0) / challenge.target) * 100)}%` }}
                         />
                       </div>
                       <div className="mt-2 flex flex-wrap gap-2 text-xs font-bold">
-                        <span className="rounded-full border border-slate-900 bg-fuchsia-300 px-2 py-1 text-fuchsia-950">+{challenges[0].bonus_xp} XP</span>
-                        {challenges[0].bonus_gold > 0 && (
-                          <span className="rounded-full border border-slate-900 bg-amber-300 px-2 py-1 text-amber-950">+{challenges[0].bonus_gold} Gold</span>
+                        <span className="rounded-full border border-slate-900 bg-fuchsia-300 px-2 py-1 text-fuchsia-950">+{challenge.bonus_xp} XP</span>
+                        {challenge.bonus_gold > 0 && (
+                          <span className="rounded-full border border-slate-900 bg-amber-300 px-2 py-1 text-amber-950">+{challenge.bonus_gold} Gold</span>
                         )}
                       </div>
                     </div>
-                  ) : null}
+                  ))}
                 </div>
               )}
 
@@ -757,6 +757,7 @@ function Dashboard({
 
               <div className="brawl-accent-card mt-5 rounded-2xl border-cyan-300/70 bg-gradient-to-r from-cyan-800/85 to-blue-900/85 p-4">
                 <h3 className="brawl-subtitle text-lg font-black text-cyan-100">Season Pass</h3>
+                <p className="mt-1 text-xs text-cyan-200/80">XP získané v této 30denní sezóně</p>
                 {seasonProgress ? (
                   <>
                     <div className="mt-2 text-sm font-semibold text-cyan-100">

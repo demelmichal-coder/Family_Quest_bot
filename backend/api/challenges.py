@@ -110,6 +110,17 @@ def create_challenge(
     return _enrich_challenge(challenge)
 
 
+def _season_key_for(moment: datetime) -> str:
+    """Roční období podle měsíce (jaro = březen–květen, …)."""
+    if moment.month in (3, 4, 5):
+        return "jaro"
+    if moment.month in (6, 7, 8):
+        return "leto"
+    if moment.month in (9, 10, 11):
+        return "podzim"
+    return "zima"
+
+
 @router.post("/seasonal", summary="Vytvorit sezonni event", response_model=FamilyChallengeRead)
 def create_seasonal_challenge(
     body: FamilyChallengeSeasonalCreate,
@@ -125,10 +136,10 @@ def create_seasonal_challenge(
         "podzim": "Podzimní lov výzev",
         "zima": "Zimní hrdinská sezóna",
     }
-    season_key = (body.season or "jaro").strip().lower()
-    title = season_map.get(season_key, f"Sezónní event: {body.season}")
-
     now = datetime.now(timezone.utc)
+    season_key = (body.season or "").strip().lower() or _season_key_for(now)
+    title = season_map.get(season_key, f"Sezónní event: {season_key}")
+
     challenge = FamilyChallenge(
         family_id=current_user.family_id,
         title=title,

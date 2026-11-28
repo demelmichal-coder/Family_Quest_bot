@@ -163,6 +163,22 @@ function ChildAgeField({ api, childId, childName, initialAge, onSaved }) {
   );
 }
 
+const SEASONAL_EVENT_DEFAULTS = { target: 60, bonus_xp: 120, bonus_gold: 40, days: 14 };
+const SEASON_EVENT_LABELS = {
+  jaro: "Jarní event",
+  leto: "Letní event",
+  podzim: "Podzimní event",
+  zima: "Zimní event",
+};
+
+function getCurrentSeasonKey(date = new Date()) {
+  const month = date.getMonth() + 1;
+  if (month >= 3 && month <= 5) return "jaro";
+  if (month >= 6 && month <= 8) return "leto";
+  if (month >= 9 && month <= 11) return "podzim";
+  return "zima";
+}
+
 function Admin({
   user,
   tasks,
@@ -693,7 +709,7 @@ function Admin({
     }
   }
 
-  async function handleCreateSeasonalChallenge(season) {
+  async function handleCreateSeasonalChallenge() {
     setCreatingSeasonalChallenge(true);
     setError("");
     setMessage("");
@@ -701,13 +717,7 @@ function Admin({
     try {
       await api("/challenges/seasonal", {
         method: "POST",
-        body: {
-          season,
-          target: 60,
-          bonus_xp: 120,
-          bonus_gold: 40,
-          days: 14,
-        },
+        body: { ...SEASONAL_EVENT_DEFAULTS },
       });
       await loadChallenges();
       setMessage("Sezónní event byl vytvořen.");
@@ -2404,23 +2414,20 @@ function Admin({
                 </button>
               </form>
 
-              <div className="mb-4 grid gap-2 sm:grid-cols-4">
-                {[
-                  { id: "jaro", label: "Jarní event" },
-                  { id: "leto", label: "Letní event" },
-                  { id: "podzim", label: "Podzimní event" },
-                  { id: "zima", label: "Zimní event" },
-                ].map((season) => (
-                  <button
-                    key={season.id}
-                    type="button"
-                    onClick={() => handleCreateSeasonalChallenge(season.id)}
-                    disabled={creatingSeasonalChallenge}
-                    className="rounded-2xl border border-fuchsia-400/40 bg-fuchsia-400/10 px-3 py-2 text-xs font-bold text-fuchsia-100 transition hover:bg-fuchsia-400/20 disabled:opacity-60"
-                  >
-                    {season.label}
-                  </button>
-                ))}
+              <div className="mb-4 rounded-2xl border border-fuchsia-400/30 bg-fuchsia-400/5 p-4">
+                <p className="text-sm text-fuchsia-100">
+                  Spustí týmovou výzvu s názvem podle aktuálního ročního období ({SEASON_EVENT_LABELS[getCurrentSeasonKey()]}).
+                  Cíl je {SEASONAL_EVENT_DEFAULTS.target} schválených úkolů celou rodinou za {SEASONAL_EVENT_DEFAULTS.days} dní.
+                  Když se splní, dostane každý člen rodiny {SEASONAL_EVENT_DEFAULTS.bonus_xp} XP a {SEASONAL_EVENT_DEFAULTS.bonus_gold} zlata.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => handleCreateSeasonalChallenge()}
+                  disabled={creatingSeasonalChallenge}
+                  className="mt-3 rounded-2xl border border-fuchsia-400/40 bg-fuchsia-400/10 px-4 py-2 text-sm font-bold text-fuchsia-100 transition hover:bg-fuchsia-400/20 disabled:opacity-60"
+                >
+                  {creatingSeasonalChallenge ? "Spouštím..." : `Spustit ${SEASON_EVENT_LABELS[getCurrentSeasonKey()]}`}
+                </button>
               </div>
 
               <div className="space-y-3">

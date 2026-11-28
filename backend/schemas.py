@@ -247,7 +247,7 @@ class FamilyChallengeCreate(BaseModel):
 
 
 class FamilyChallengeSeasonalCreate(BaseModel):
-    season: str = "jaro"
+    season: Optional[str] = None  # bez hodnoty = roční období podle data
     target: int = 40
     bonus_xp: int = 80
     bonus_gold: int = 20

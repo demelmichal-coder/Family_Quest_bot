@@ -477,3 +477,47 @@ def test_recurring_templates_are_listed_updated_and_deleted_without_breaking_ins
         assert db.get(Task, instance_id).parent_task_id is None
     finally:
         db.close()
+
+
+# ---------- Season pass a sezónní eventy ----------
+
+def test_season_pass_counts_only_xp_earned_in_current_season():
+    from datetime import timedelta as _td
+    from api.game import SEASON_LENGTH_DAYS, SEASON_START
+
+    family_id, parent_id, kid_id, _ = basic_family()
+    now = datetime.now(timezone.utc)
+    season_index = max(0, (now - SEASON_START).days // SEASON_LENGTH_DAYS)
+    season_started = SEASON_START + _td(days=season_index * SEASON_LENGTH_DAYS)
+
+    db = SessionLocal()
+    try:
+        kid = db.get(User, kid_id)
+        kid.xp = 500
+        db.add(Task(title="Stará", xp=300, gold=0, user_id=kid_id, approved=True,
+                    approved_at=season_started - _td(days=1)))
+        db.add(Task(title="Nová", xp=120, gold=0, user_id=kid_id, approved=True,
+                    approved_at=season_started + _td(hours=1)))
+        db.add(Task(title="Neschválená", xp=50, gold=0, user_id=kid_id, approved=False))
+        db.commit()
+    finally:
+        db.close()
+
+    response = client.get("/game/season-progress", headers=auth("kid-1"))
+    assert response.status_code == 200
+    data = response.json()
+    assert data["season_xp"] == 120
+    assert data["pass_level"] == 2
+    assert data["pass_level_progress_xp"] == 20
+
+
+def test_seasonal_event_without_season_uses_current_season_name():
+    basic_family()
+    response = client.post("/challenges/seasonal", headers=auth("parent-1"), json={})
+    assert response.status_code == 200
+    assert response.json()["title"] in {
+        "Jarní expediční event",
+        "Letní dobrodružná liga",
+        "Podzimní lov výzev",
+        "Zimní hrdinská sezóna",
+    }

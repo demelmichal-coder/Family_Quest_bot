@@ -143,8 +143,8 @@ def _update_streak(user: User) -> tuple[int, int]:
 
 
 SEASON_LENGTH_DAYS = 30
-SEASON_XP_CAP = 1000
 PASS_LEVEL_XP = 100
+PASS_MAX_LEVEL = 10
 
 SEASON_START = datetime(2026, 4, 1, tzinfo=timezone.utc)
 
@@ -629,10 +629,24 @@ def season_progress(
     season_day = (elapsed_days % SEASON_LENGTH_DAYS) + 1
     season_index = max(0, elapsed_days // SEASON_LENGTH_DAYS)
     season_label = f"Sezona {season_index + 1}"
+    season_started_at = SEASON_START + timedelta(days=season_index * SEASON_LENGTH_DAYS)
 
-    season_xp = db_user.xp % SEASON_XP_CAP
-    pass_level = min(10, (season_xp // PASS_LEVEL_XP) + 1)
-    pass_level_progress = season_xp % PASS_LEVEL_XP
+    # XP za aktuální sezónu = součet schválených úkolů od jejího začátku (nová sezóna začíná od nuly).
+    season_xp = int(
+        db.query(func.coalesce(func.sum(Task.xp), 0))
+        .filter(
+            Task.user_id == db_user.id,
+            Task.approved.is_(True),
+            func.coalesce(Task.approved_at, Task.completed_at, Task.created_at) >= season_started_at,
+        )
+        .scalar()
+        or 0
+    )
+    pass_level = min(PASS_MAX_LEVEL, (season_xp // PASS_LEVEL_XP) + 1)
+    if pass_level >= PASS_MAX_LEVEL:
+        pass_level_progress = PASS_LEVEL_XP
+    else:
+        pass_level_progress = season_xp - (pass_level - 1) * PASS_LEVEL_XP
 
     return SeasonProgressRead(
         season_label=season_label,
