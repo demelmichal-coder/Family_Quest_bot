@@ -46,6 +46,18 @@ def _fallback_reward(reward_text: str, style: str) -> Tuple[str, int]:
     return f"{prefix}: {base_title}", cost
 
 
+def _clean_konkretne(content, task_text):
+    """Ověří odpověď modelu. Když chybí formát, je v ní placeholder nebo je useknutá, použije se původní úkol."""
+    fallback = task_text[:1].upper() + task_text[1:]
+    match = re.match(r"\s*([^|<>]+?)\s*\|\s*(\d+)", content or "")
+    if not match:
+        return fallback, 20
+    name = match.group(1).strip().strip("\"'*").strip()
+    if not name or len(name) > 60 or len(name.split()) > 8:
+        return fallback, 20
+    return name, max(10, min(50, int(match.group(2))))
+
+
 async def rewrite_task_to_game(task_text: str, style: str = DEFAULT_REWRITE_STYLE) -> Tuple[str, int]:
     """
     Prepise ukol do herniho jazyka a priradi XP pomoci Groq API.
@@ -58,7 +70,7 @@ async def rewrite_task_to_game(task_text: str, style: str = DEFAULT_REWRITE_STYL
         prompt = (
             f"Prepis tuto cinnost pro dite na kratky, jasny nazev ukolu cesky "
             f"(max 6 slov, bez fantasy slov, bez uvozovek): '{task_text}'. "
-            "Urci XP (10-50). Odpovez ve formatu: <NAZEV> | <XP>"
+            "Urci XP (10-50). Odpovez jednou radkou ve tvaru NAZEV | XP, napriklad: Umyt nadobi | 20"
         )
     else:
         style_prompt = STYLE_PROMPTS.get(style, STYLE_PROMPTS[DEFAULT_REWRITE_STYLE])
@@ -84,6 +96,8 @@ async def rewrite_task_to_game(task_text: str, style: str = DEFAULT_REWRITE_STYL
         result = response.json()
 
     content = result["choices"][0]["message"]["content"]
+    if style == "konkretne":
+        return _clean_konkretne(content, task_text)
     if "|" in content:
         try:
             name, xp_raw = content.split("|", 1)
