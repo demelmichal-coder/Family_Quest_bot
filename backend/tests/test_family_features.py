@@ -422,3 +422,58 @@ def test_child_age_is_stored_validated_and_used_in_daily_plan():
     assert anicka["age"] is None and anicka["age_known"] is False
     assert "let)" not in anicka["tasks"][0]["description"]
 
+
+
+# ---------- Opakované úkoly (rutiny) ----------
+
+def test_recurring_templates_are_listed_updated_and_deleted_without_breaking_instances():
+    family_id, parent_id, kid_id, _ = basic_family()
+
+    created = client.post(
+        "/tasks/recurring",
+        headers=auth("parent-1"),
+        json={
+            "title": "Ranní rutina",
+            "xp": 15,
+            "gold": 8,
+            "user_id": kid_id,
+            "recurrence": "custom",
+            "recurrence_days": "0,1,2,3,4",
+        },
+    )
+    assert created.status_code == 200
+    template_id = created.json()["id"]
+
+    listed = client.get("/tasks/recurring", headers=auth("parent-1"))
+    assert listed.status_code == 200
+    assert [t["id"] for t in listed.json()] == [template_id]
+
+    # Seznam ani detail s číslem nesmí být zachycen cestou /tasks/{id}.
+    assert client.get(f"/tasks/{template_id}", headers=auth("parent-1")).status_code == 200
+
+    # Přepnutí na „vypnuto“.
+    updated = client.put(
+        f"/tasks/{template_id}",
+        headers=auth("parent-1"),
+        json={"recurrence": "custom", "recurrence_days": ""},
+    )
+    assert updated.status_code == 200
+    assert updated.json()["recurrence_days"] == ""
+
+    # Instance (dnešní výtisk) po smazání šablony zůstane jako běžný úkol.
+    db = SessionLocal()
+    try:
+        instance = Task(title="Ranní rutina", xp=15, gold=8, user_id=kid_id, parent_task_id=template_id)
+        db.add(instance)
+        db.commit()
+        instance_id = instance.id
+    finally:
+        db.close()
+
+    deleted = client.delete(f"/tasks/{template_id}", headers=auth("parent-1"))
+    assert deleted.status_code == 200
+    db = SessionLocal()
+    try:
+        assert db.get(Task, instance_id).parent_task_id is None
+    finally:
+        db.close()

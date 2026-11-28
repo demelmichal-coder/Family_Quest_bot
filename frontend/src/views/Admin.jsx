@@ -8,6 +8,7 @@ import ChangePinPanel from "../components/ChangePinPanel";
 import DataPrivacyPanel from "../components/DataPrivacyPanel";
 import FamilyGoalCard from "../components/FamilyGoalCard";
 import QuietHoursSettings from "../components/QuietHoursSettings";
+import RecurringTasksPanel from "../components/RecurringTasksPanel";
 import WeekCalendar from "../components/WeekCalendar";
 import WeeklyOverview from "../components/WeeklyOverview";
 import WishInbox from "../components/WishInbox";
@@ -2188,6 +2189,7 @@ function Admin({
             </section>
               )}
 
+            {adminTab === "tasks" && <RecurringTasksPanel api={api} players={players} onChanged={onDataChanged} />}
             {adminTab === "tasks" && <WeekCalendar tasks={tasks} />}
 
             {adminTab === "rewards" && (

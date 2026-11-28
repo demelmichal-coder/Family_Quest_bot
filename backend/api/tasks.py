@@ -99,7 +99,7 @@ def list_tasks(
     return query.all()
 
 
-@router.get("/{task_id}", summary="Detail ukolu", response_model=TaskRead)
+@router.get("/{task_id:int}", summary="Detail ukolu", response_model=TaskRead)
 def get_task(
     task_id: int,
     db: Session = Depends(get_db),
@@ -224,6 +224,10 @@ def delete_task(
 ):
     db_task = _get_task(db, task_id)
     _ensure_task_family_access(db_task, current_user.family_id, "Nelze smazat ukol mimo rodinu.")
+    # Vygenerované instance zůstanou jako běžné úkoly (historie); jinak by smazání šablony selhalo na cizím klíči.
+    db.query(Task).filter(Task.parent_task_id == db_task.id).update(
+        {Task.parent_task_id: None}, synchronize_session=False
+    )
     db.delete(db_task)
     db.commit()
     return {"detail": TASK_DELETED}
