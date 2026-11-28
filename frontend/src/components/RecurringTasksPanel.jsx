@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { getErrorMessage } from "../utils/errors";
-import { ROUTINE_PRESET, SCHEDULE_OPTIONS, scheduleBody, scheduleKeyOf } from "../data/routinePreset";
+import { routinesFor, SCHEDULE_OPTIONS, scheduleBody, scheduleKeyOf } from "../data/routinePreset";
 
 export default function RecurringTasksPanel({ api, players, onChanged }) {
   const [templates, setTemplates] = useState([]);
@@ -37,8 +37,8 @@ export default function RecurringTasksPanel({ api, players, onChanged }) {
     setMessage("");
     let created = 0;
     try {
-      for (const child of players) {
-        for (const routine of ROUTINE_PRESET) {
+      for (const [index, child] of players.entries()) {
+        for (const routine of routinesFor(index)) {
           const exists = templates.some((item) => item.user_id === child.id && item.title === routine.title);
           if (exists) continue;
           await api("/tasks/recurring", {

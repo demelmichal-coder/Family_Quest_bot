@@ -25,19 +25,6 @@ export const ROUTINE_PRESET = [
     recurrence_days: WEEKDAYS,
   },
   {
-    title: "Domácí práce (stálý denní úkol)",
-    description:
-      "Jedna jasná denní zodpovědnost, 10–15 minut, přispívá celé rodině. Vyber jednu až dvě (případně je po týdnu střídej):\n" +
-      "Kuchyně: Vyklidit nebo naskládat nádobí do myčky, případně utřít jídelní stůl po večeři.\n" +
-      "Odpadky: Vynést koš (tříděný i směsný odpad).\n" +
-      "Péče o mazlíčky: Nasypat krmení, vyměnit vodu nebo vyvenčit psa.\n" +
-      "Prádlo: Roztřídit své špinavé prádlo do koše, nebo si uklidit vyprané a složené oblečení do skříně.",
-    xp: 20,
-    gold: 10,
-    recurrence: "daily",
-    recurrence_days: null,
-  },
-  {
     title: "Večerní rutina (klid a příprava na další den)",
     description:
       "Příprava do školy: Nachystat si aktovku na zítra (ideálně nejpozději do 19:00).\n" +
@@ -50,6 +37,80 @@ export const ROUTINE_PRESET = [
     recurrence_days: null,
   },
 ];
+
+const WEEKDAY_DAYS = [0, 1, 2, 3, 4];
+const WEEKEND_DAYS = [5, 6];
+
+// Domácí práce o pracovních dnech: 4 úkoly, každý den jiné dítě.
+export const CHORES = [
+  {
+    title: "Domácí práce: Kuchyně",
+    description: "Vyklidit nebo naskládat nádobí do myčky, případně utřít jídelní stůl po večeři.",
+  },
+  {
+    title: "Domácí práce: Odpadky",
+    description: "Vynést koš (tříděný i směsný odpad).",
+  },
+  {
+    title: "Domácí práce: Péče o mazlíčky",
+    description: "Nasypat krmení, vyměnit vodu nebo vyvenčit psa.",
+  },
+  {
+    title: "Domácí práce: Prádlo",
+    description: "Roztřídit své špinavé prádlo do koše, nebo si uklidit vyprané a složené oblečení do skříně.",
+  },
+];
+
+// Víkendový úklid: stejné střídání, jen o sobotě a neděli.
+export const WEEKEND_CHORES = [
+  {
+    title: "Víkend: Vysávání a luxování",
+    description: "Vysát nebo vyluxovat svůj pokoj a společné místo, kde je potřeba.",
+  },
+  {
+    title: "Víkend: Utírání prachu",
+    description: "Setřít prach z polic, parapetů a nábytku, případně vytřít podlahu v místnosti.",
+  },
+  {
+    title: "Víkend: Koupelna a WC",
+    description: "Vyčistit umyvadlo, vanu nebo sprchu a WC, s dospělým na dohled podle věku.",
+  },
+  {
+    title: "Víkend: Pomoc s vařením a úklidem",
+    description: "Pomoci dospělému s přípravou jídla nebo s uklízením kuchyně po obědě.",
+  },
+];
+
+// Rotace: dítě s indexem k dělá v den d úkol (k + d) mod počet úkolů.
+// Každý den tak má každý úkol jiné dítě a úkol se u dítěte střídá.
+function rotatedTemplates(chores, days, childIndex) {
+  return chores.flatMap((chore, choreIndex) => {
+    const active = days.filter((day) => (childIndex + day) % chores.length === choreIndex);
+    if (active.length === 0) return [];
+    return [
+      {
+        title: chore.title,
+        description: chore.description,
+        xp: 20,
+        gold: 10,
+        recurrence: "custom",
+        recurrence_days: active.join(","),
+      },
+    ];
+  });
+}
+
+export function choreRoutinesFor(childIndex) {
+  return [
+    ...rotatedTemplates(CHORES, WEEKDAY_DAYS, childIndex),
+    ...rotatedTemplates(WEEKEND_CHORES, WEEKEND_DAYS, childIndex),
+  ];
+}
+
+// Celá předvolba pro jedno dítě (pořadí v rodině určuje, který úkol kdy dělá).
+export function routinesFor(childIndex) {
+  return [...ROUTINE_PRESET, ...choreRoutinesFor(childIndex)];
+}
 
 // Plán se volí jedním výběrem; „Vypnuto“ = vlastní plán bez dnů.
 export const SCHEDULE_OPTIONS = [
