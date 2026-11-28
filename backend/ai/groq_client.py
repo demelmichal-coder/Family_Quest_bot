@@ -63,7 +63,7 @@ async def rewrite_task_to_game(task_text: str, style: str = DEFAULT_REWRITE_STYL
         "Content-Type": "application/json",
     }
     data = {
-        "model": "llama-3.1-8b-instant",
+        "model": "qwen/qwen3.8-27b",
         "messages": [{"role": "user", "content": prompt}],
         "max_tokens": 60,
         "temperature": 0.8,
@@ -108,7 +108,7 @@ async def rewrite_reward_to_shop_item(
         "Content-Type": "application/json",
     }
     data = {
-        "model": "llama-3.1-8b-instant",
+        "model": "qwen/qwen3.8-27b",
         "messages": [{"role": "user", "content": prompt}],
         "max_tokens": 60,
         "temperature": 0.8,
