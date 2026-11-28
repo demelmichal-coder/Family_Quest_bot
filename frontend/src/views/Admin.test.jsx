@@ -449,8 +449,9 @@ test("rodinny AI plan umi naplanovat den a rozkopirovat stejne ukoly na cely tyd
     method: "POST",
     body: {
       goal: "zodpovednost",
-      style: "epicke",
+      style: "konkretne",
       tasks_per_child: 1,
+      categories: ["domacnost", "samostatnost", "pohyb"],
     },
   });
 

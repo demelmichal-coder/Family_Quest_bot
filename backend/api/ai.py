@@ -1,3 +1,4 @@
+import random
 import time
 from datetime import datetime, timedelta, timezone
 
@@ -142,28 +143,95 @@ async def plan_weekly(data: dict, current_user=Depends(require_role(ROLE_PARENT)
     }
 
 
-FAMILY_TEMPLATES = {
-    "young": [
-        "ranní příprava bez připomínek",
-        "uklidit si hračky a pokoj",
-        "pomoc doma podle instrukcí",
-        "krátký pohyb nebo kreslení",
-        "večerní rutina včas",
-    ],
-    "middle": [
-        "samostatná ranní příprava",
-        "uklidit si pokoj a věci na místo",
-        "pomoc s vysáváním nebo utíráním prachu",
-        "pohyb nebo sport aspoň 30 minut",
-        "připravit si věci do školy na zítřek",
-    ],
-    "older": [
-        "samostatně připravit snídani nebo svačinu",
-        "uklidit a vynést koš",
-        "uvařit jednoduché jídlo",
-        "připravit se na test nebo si přečíst kapitolu",
-        "pomoc s nákupem nebo domácí prací",
-    ],
+ALL_CHORE_CATEGORIES = ["domacnost", "samostatnost", "pohyb", "skola"]
+DEFAULT_CHORE_CATEGORIES = ["domacnost", "samostatnost", "pohyb"]
+
+# Konkrétní úkoly podle věkové skupiny a kategorie. Školní úkoly jsou jen při výslovné volbě rodiče.
+FAMILY_CHORE_POOLS = {
+    "young": {
+        "domacnost": [
+            "Uklidit hračky do krabice",
+            "Vynést malý koš na papír",
+            "Prostřít stůl na večeři",
+            "Utřít stůl po jídle",
+            "Založit špinavé prádlo do koše",
+            "Pomoct zalít květiny",
+            "Uklidit boty na botník",
+        ],
+        "samostatnost": [
+            "Ustlat postel",
+            "Samostatně se obléct",
+            "Umýt si ruce a obličej bez připomínání",
+            "Vyčistit si zuby ráno i večer",
+            "Uklidit si talíř po jídle",
+        ],
+        "pohyb": [
+            "Zaskákat si nebo si hrát venku 20 minut",
+            "Jít s rodinou na krátkou procházku",
+            "Zacvičit si 10 minut",
+        ],
+        "skola": [
+            "Přečíst si pohádku nebo knížku",
+            "Procvičit si písmena nebo čísla 10 minut",
+        ],
+    },
+    "middle": {
+        "domacnost": [
+            "Umýt nádobí po večeři",
+            "Vysát svůj pokoj",
+            "Utřít prach na nábytku",
+            "Vynést a vyprázdnit odpadkový koš",
+            "Složit čisté prádlo do skříně",
+            "Vytřít podlahu v koupelně",
+            "Naložit pračku a pověsit prádlo",
+            "Vyluxovat chodbu",
+            "Připravit a uklidit stůl na snídani",
+        ],
+        "samostatnost": [
+            "Ráno se samostatně připravit do školy",
+            "Uklidit si pokoj a věci na místo",
+            "Sbalit si batoh na zítřek",
+            "Naplánovat si den v sešitu",
+        ],
+        "pohyb": [
+            "Zaběhat nebo jet na kole aspoň 30 minut",
+            "Zahrát si sport s rodinou",
+            "Venčit psa 20 minut",
+        ],
+        "skola": [
+            "Udělat domácí úkol bez připomínání",
+            "Přečíst kapitolu z knihy na zítřek",
+            "Procvičit si násobilku 10 minut",
+        ],
+    },
+    "older": {
+        "domacnost": [
+            "Umýt nádobí a uklidit kuchyň",
+            "Vysát celý byt",
+            "Vyvěsit a složit prádlo",
+            "Vynést odpadky včetně třídění",
+            "Uvařit jednoduchou večeři pro celou rodinu",
+            "Vytřít podlahu a vyčistit koupelnu",
+            "Vyžehlit košile nebo trika",
+            "Nakoupit podle seznamu",
+        ],
+        "samostatnost": [
+            "Samostatně uvařit snídani nebo svačinu",
+            "Naplánovat si týdenní rozpočet",
+            "Nastavit si budík a vstát bez připomínání",
+            "Uklidit si pokoj a ustlat postel",
+        ],
+        "pohyb": [
+            "Zaběhat nebo jet na kole aspoň 30 minut",
+            "Zacvičit si 20 minut doma",
+            "Jít s rodinou na výlet na kole nebo pěšky",
+        ],
+        "skola": [
+            "Udělat domácí úkol a zkontrolovat ho",
+            "Připravit se na test (30 minut učení)",
+            "Přečíst kapitolu z knihy na zítřek",
+        ],
+    },
 }
 FAMILY_BASE_XP = {"young": 15, "middle": 20, "older": 25}
 
@@ -176,6 +244,31 @@ def _age_band(age: int | None) -> str:
     if age <= 12:
         return "middle"
     return "older"
+
+
+def _normalize_categories(raw):
+    if not raw:
+        return list(DEFAULT_CHORE_CATEGORIES)
+    chosen = [c for c in ALL_CHORE_CATEGORIES if c in raw]
+    return chosen or list(DEFAULT_CHORE_CATEGORIES)
+
+
+def _pick_chores(pool, categories, count, seed):
+    """Střídá kategorie a vybírá náhodně, ale stabilně pro daný den, dítě a cíl."""
+    rng = random.Random(seed)
+    buckets = []
+    for category in categories:
+        items = list(pool.get(category, []))
+        rng.shuffle(items)
+        buckets.append(items)
+    picked = []
+    i = 0
+    while len(picked) < count and any(buckets):
+        bucket = buckets[i % len(buckets)]
+        if bucket:
+            picked.append(bucket.pop(0))
+        i += 1
+    return picked
 
 
 @router.post("/plan-family-daily", summary="AI denni plan pro celou rodinu")
@@ -193,6 +286,8 @@ async def plan_family_daily(
     now = datetime.now(timezone.utc)
     two_weeks_ago = now - timedelta(days=14)
     ai_enabled = bool(groq_client.GROQ_API_KEY)
+    categories = _normalize_categories(body.categories)
+    today_key = now.date().isoformat()
 
     _check_ai_rate_limit(current_user.telegram_id)
 
@@ -226,7 +321,7 @@ async def plan_family_daily(
         # Věk se bere z profilu dítěte (nebo z hodnoty zadané v plánovači), nikdy se nevymýšlí.
         age = age_overrides.get(str(child.id), child.age)
         band = _age_band(age)
-        templates = FAMILY_TEMPLATES[band]
+        pool = FAMILY_CHORE_POOLS[band]
 
         history_weight = 1.0
         if completed_14d >= 24:
@@ -236,9 +331,9 @@ async def plan_family_daily(
         elif completed_14d <= 5:
             history_weight = 0.85
 
+        picked = _pick_chores(pool, categories, tasks_per_child, f"{today_key}:{child.id}:{body.goal}")
         generated_tasks = []
-        for idx in range(tasks_per_child):
-            template = templates[idx % len(templates)]
+        for idx, template in enumerate(picked):
             difficulty_hint = "lehci" if history_weight < 1 else "stredni" if history_weight < 1.3 else "narocnejsi"
             plain_title = template[:1].upper() + template[1:]
             xp = FAMILY_BASE_XP[band]
@@ -252,7 +347,8 @@ async def plan_family_daily(
 
             if ai_enabled:
                 try:
-                    title, xp = await rewrite_task_to_game(base_text, style=style)
+                    ai_text = template if style == "konkretne" else base_text
+                    title, xp = await rewrite_task_to_game(ai_text, style=style)
                 except Exception:
                     title, xp = plain_title, FAMILY_BASE_XP[band]
 
@@ -289,5 +385,6 @@ async def plan_family_daily(
         "style": style,
         "tasks_per_child": tasks_per_child,
         "ai_enabled": ai_enabled,
+        "categories": categories,
         "children": result_children,
     }

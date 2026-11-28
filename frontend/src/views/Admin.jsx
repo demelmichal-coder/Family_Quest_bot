@@ -57,6 +57,7 @@ function createInitialFamilyPlannerForm() {
   return {
     goal: "zodpovednost",
     tasks_per_child: 3,
+    categories: ["domacnost", "samostatnost", "pohyb"],
     start_date: getTodayDateKey(),
     repeat_same_tasks_all_week: false,
   };
@@ -416,6 +417,16 @@ function Admin({
     }));
   }
 
+  function toggleFamilyPlannerCategory(category) {
+    setFamilyPlannerForm((current) => {
+      const selected = current.categories || [];
+      const next = selected.includes(category)
+        ? selected.filter((item) => item !== category)
+        : [...selected, category];
+      return { ...current, categories: next };
+    });
+  }
+
   function handleFamilyPlannerScheduleChange(key, value) {
     setFamilyPlannerSchedule((current) => ({
       ...current,
@@ -564,8 +575,9 @@ function Admin({
         method: "POST",
         body: {
           goal: familyPlannerForm.goal,
-          style: rewriteStyle,
+          style: "konkretne",
           tasks_per_child: Number(familyPlannerForm.tasks_per_child || 3),
+          categories: familyPlannerForm.categories,
         },
       });
       const children = response.children || [];
@@ -1322,6 +1334,30 @@ function Admin({
                     </span>
                   </label>
                 </div>
+
+                <fieldset className="rounded-2xl border border-fuchsia-400/20 bg-fuchsia-400/5 px-4 py-3">
+                  <legend className="px-1 text-sm font-medium text-fuchsia-100">Typy úkolů</legend>
+                  <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                    {[
+                      ["domacnost", "Domácnost (nádobí, úklid, prádlo)"],
+                      ["samostatnost", "Samostatnost (ráno, pořádek)"],
+                      ["pohyb", "Pohyb a sport"],
+                      ["skola", "Školní úkoly"],
+                    ].map(([key, label]) => (
+                      <label key={key} className="flex items-center gap-2 text-sm text-slate-200">
+                        <input
+                          type="checkbox"
+                          name="categories"
+                          value={key}
+                          checked={(familyPlannerForm.categories || []).includes(key)}
+                          onChange={() => toggleFamilyPlannerCategory(key)}
+                          className="h-4 w-4"
+                        />
+                        {label}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
 
                 <div className="grid gap-2 sm:grid-cols-2">
                   <button

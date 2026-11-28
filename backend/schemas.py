@@ -291,3 +291,4 @@ class FamilyDailyPlanRequest(BaseModel):
     style: str = "epicke"
     tasks_per_child: int = 3
     age_hints: Optional[dict[str, int]] = None
+    categories: Optional[list[str]] = None

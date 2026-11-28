@@ -12,6 +12,7 @@ STYLE_PROMPTS = {
     "epicke": "epicke fantasy mise pro deti",
     "vtipne": "vtipne a hrave rodinne mise pro deti",
     "kratke": "kratke, jasne a akcni mise pro deti",
+    "konkretne": "konkretni, prakticky nazev domaci nebo zivotni cinnosti pro dite, bez fantasy slov",
 }
 
 
@@ -26,10 +27,11 @@ def _fallback_task(task_text: str, style: str) -> Tuple[str, int]:
         "epicke": "Mise hrdiny",
         "vtipne": "Vesela vyzva",
         "kratke": "Rychla mise",
+        "konkretne": "",
     }
     prefix = prefix_map.get(style, "Mise")
     xp = max(10, min(50, 10 + len(re.sub(r"\s+", "", base_title)) // 4))
-    return f"{prefix}: {base_title}", xp
+    return (f"{prefix}: {base_title}" if prefix else base_title), xp
 
 
 def _fallback_reward(reward_text: str, style: str) -> Tuple[str, int]:
@@ -52,12 +54,19 @@ async def rewrite_task_to_game(task_text: str, style: str = DEFAULT_REWRITE_STYL
     if not GROQ_API_KEY:
         return _fallback_task(task_text, style)
 
-    style_prompt = STYLE_PROMPTS.get(style, STYLE_PROMPTS[DEFAULT_REWRITE_STYLE])
-    prompt = (
-        f"Prepis ukol '{task_text}' do stylu {style_prompt}. "
-        "Pouzij hravy jazyk, pridej motivaci a urci pocet XP (10-50). "
-        "Odpovez ve formatu: <NAZEV_MISE> | <XP>"
-    )
+    if style == "konkretne":
+        prompt = (
+            f"Prepis tuto cinnost pro dite na kratky, jasny nazev ukolu cesky "
+            f"(max 6 slov, bez fantasy slov, bez uvozovek): '{task_text}'. "
+            "Urci XP (10-50). Odpovez ve formatu: <NAZEV> | <XP>"
+        )
+    else:
+        style_prompt = STYLE_PROMPTS.get(style, STYLE_PROMPTS[DEFAULT_REWRITE_STYLE])
+        prompt = (
+            f"Prepis ukol '{task_text}' do stylu {style_prompt}. "
+            "Pouzij hravy jazyk, pridej motivaci a urci pocet XP (10-50). "
+            "Odpovez ve formatu: <NAZEV_MISE> | <XP>"
+        )
     headers = {
         "Authorization": f"Bearer {GROQ_API_KEY}",
         "Content-Type": "application/json",

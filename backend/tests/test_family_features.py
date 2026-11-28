@@ -406,7 +406,17 @@ def test_child_age_is_stored_validated_and_used_in_daily_plan():
     assert kuba["age"] == 13 and kuba["age_known"] is True
     assert "(13 let)" in kuba["tasks"][0]["description"]
     assert "Mise hrdiny" not in kuba["tasks"][0]["title"]
-    assert kuba["tasks"][0]["title"].startswith("Samostatně připravit")
+    from api.ai import FAMILY_CHORE_POOLS
+
+    # Výchozí kategorie jsou domácnost, samostatnost a pohyb; školní úkoly se nevybírají bez volby.
+    older_pool = {
+        title
+        for category in ("domacnost", "samostatnost", "pohyb")
+        for title in FAMILY_CHORE_POOLS["older"][category]
+    }
+    for task in kuba["tasks"]:
+        assert task["title"] in older_pool
+    assert not any("domácí úkol" in task["title"] for task in kuba["tasks"])
 
     anicka = by_name["Anička"]
     assert anicka["age"] is None and anicka["age_known"] is False
