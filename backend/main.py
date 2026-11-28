@@ -19,6 +19,7 @@ from api.wishes import router as wishes_router
 from config import settings
 from database import SessionLocal
 from scheduler import recurring_scheduler
+from api.internal import router as internal_router
 
 
 @asynccontextmanager
@@ -58,6 +59,7 @@ app.include_router(goals_router)
 app.include_router(users_router, prefix="/api")
 app.include_router(families_router, prefix="/api")
 app.include_router(tasks_router, prefix="/api")
+app.include_router(internal_router, prefix="/api")
 app.include_router(rewards_router, prefix="/api")
 app.include_router(ai_router, prefix="/api")
 app.include_router(game_router, prefix="/api")

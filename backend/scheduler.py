@@ -17,6 +17,8 @@ from push_notify import send_push_to_user_by_id
 
 logger = logging.getLogger(__name__)
 APP_TIMEZONE = ZoneInfo(os.getenv("TASK_TIMEZONE", "Europe/Prague"))
+# Připomínka se pošle i později, když proces během dne spal (Cloud Run). Dál už ne.
+REMINDER_CATCH_UP = timedelta(hours=3)
 
 # Mapovani: Python weekday() -> index 0=Po, 1=Ut, ... 6=Ne
 # Ale ulozeno jako CSV cisel 0-6 (0=Po)
@@ -65,7 +67,7 @@ def reset_recurring_tasks(now_utc: datetime | None = None):
                 db.query(Task)
                 .filter(
                     Task.parent_task_id == parent_task.id,
-                    Task.created_at >= today - timedelta(hours=1),
+                    Task.due_date == today_local.date(),
                 )
                 .first()
             )
@@ -113,7 +115,10 @@ def _reminder_due(task: Task, now_local: datetime) -> bool:
     due_hour, _, due_minute = task.due_time.partition(":")
     if not due_hour.isdigit() or not due_minute.isdigit():
         return False
-    if now_local.hour != int(due_hour) or now_local.minute != int(due_minute):
+    if int(due_hour) > 23 or int(due_minute) > 59:
+        return False
+    due_at = now_local.replace(hour=int(due_hour), minute=int(due_minute), second=0, microsecond=0)
+    if now_local < due_at or now_local - due_at > REMINDER_CATCH_UP:
         return False
     if task.last_reminded_at and task.last_reminded_at.astimezone(APP_TIMEZONE).date() == now_local.date():
         return False
@@ -156,11 +161,24 @@ async def send_due_task_reminders(now_utc: datetime | None = None):
         db.close()
 
 
-def create_weekly_challenges():
+def _challenge_started_today(db: Session, family_id: int, now_utc: datetime) -> bool:
+    start_local = now_utc.astimezone(APP_TIMEZONE).replace(hour=0, minute=0, second=0, microsecond=0)
+    return (
+        db.query(FamilyChallenge)
+        .filter(
+            FamilyChallenge.family_id == family_id,
+            FamilyChallenge.starts_at >= start_local.astimezone(timezone.utc),
+        )
+        .first()
+        is not None
+    )
+
+
+def create_weekly_challenges(now_utc: datetime | None = None):
     """Vytvori novou weekly challenge pro kazdy rodinne clan, ktery nema aktivni vyzvu."""
     db: Session = SessionLocal()
     try:
-        now = datetime.now(timezone.utc)
+        now = now_utc or datetime.now(timezone.utc)
         week_end = now + timedelta(days=7)
         
         # Projdi vsechny rodiny
@@ -181,6 +199,8 @@ def create_weekly_challenges():
             
             if active:
                 continue  # Uz existuje aktivni vyzva
+            if _challenge_started_today(db, family.id, now):
+                continue  # Dnes uz byla vytvorena; po dokonceni se nesmi hned vytvorit dalsi
             
             # Vytvor novou weekly challenge
             challenge = FamilyChallenge(
@@ -206,29 +226,24 @@ def create_weekly_challenges():
         db.close()
 
 
+async def run_scheduler_tick(now_utc: datetime | None = None) -> None:
+    """Jeden průchod plánovače. Je idempotentní, takže ho lze volat často (smyčka i externí ping)."""
+    now_utc = now_utc or datetime.now(timezone.utc)
+    now_local = now_utc.astimezone(APP_TIMEZONE)
+    reset_recurring_tasks(now_utc)
+    if now_local.weekday() == 0:  # Pondělí
+        create_weekly_challenges(now_utc)
+    await send_due_task_reminders(now_utc)
+    await send_daily_digests(now_utc)
+    await send_weekly_parent_summaries(now_utc)
+
+
 async def recurring_scheduler():
-    """Bezi v pozadi, vytvari denni instance a kazdou minutu odesila pripominky."""
-    last_reset_date = None
-    last_weekly_challenge_date = None
+    """Běží na pozadí; každou minutu dožene zmeškané úkoly a připomínky."""
     while True:
         try:
-            now_utc = datetime.now(timezone.utc)
-            now_local = now_utc.astimezone(APP_TIMEZONE)
-
-            if now_local.hour == 0 and now_local.minute == 1 and last_reset_date != now_local.date():
-                reset_recurring_tasks(now_utc)
-                last_reset_date = now_local.date()
-                
-                # Vytvor weekly challenges v pondeli
-                if now_local.weekday() == 0:  # Pondele (0=Po)
-                    create_weekly_challenges()
-                    last_weekly_challenge_date = now_local.date()
-
-            await send_due_task_reminders(now_utc)
-            await send_daily_digests(now_utc)
-            await send_weekly_parent_summaries(now_utc)
-            wait_seconds = 60 - now_utc.second
-            await asyncio.sleep(max(1, wait_seconds))
+            await run_scheduler_tick()
+            await asyncio.sleep(60)
         except asyncio.CancelledError:
             logger.info("Recurring scheduler zastaven.")
             break
