@@ -607,6 +607,7 @@ function Dashboard({
                       feedback={task.feedback}
                       requiresProof={task.requires_proof}
                       assigneeName={task.assignee_name}
+                      readOnly={user?.role === "parent" && task.user_id != null && task.user_id !== user.id}
                       proofSubmittedAt={task.proof_submitted_at}
                       aiFlagged={task.ai_flagged}
                       aiReviewNote={task.ai_review_note}
@@ -646,6 +647,7 @@ function Dashboard({
                       feedback={task.feedback}
                       requiresProof={task.requires_proof}
                       assigneeName={task.assignee_name}
+                      readOnly={user?.role === "parent" && task.user_id != null && task.user_id !== user.id}
                       proofSubmittedAt={task.proof_submitted_at}
                       aiFlagged={task.ai_flagged}
                       aiReviewNote={task.ai_review_note}

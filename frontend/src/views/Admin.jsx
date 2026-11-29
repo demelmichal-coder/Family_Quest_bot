@@ -9,7 +9,7 @@ import DataPrivacyPanel from "../components/DataPrivacyPanel";
 import FamilyGoalCard from "../components/FamilyGoalCard";
 import QuietHoursSettings from "../components/QuietHoursSettings";
 import RecurringTasksPanel from "../components/RecurringTasksPanel";
-import WeekCalendar from "../components/WeekCalendar";
+import { buildIcs, downloadTextFile } from "../utils/calendar";
 import WeeklyOverview from "../components/WeeklyOverview";
 import WishInbox from "../components/WishInbox";
 
@@ -1953,13 +1953,24 @@ function Admin({
                   <h2 className="text-xl font-bold text-white">Aktivní úkoly</h2>
                   <p className="mt-1 text-sm text-slate-400">Přehled všech úkolů v rodině.</p>
                 </div>
-                <button
-                  type="button"
-                  onClick={onDataChanged}
-                  className="rounded-2xl border border-slate-700 px-4 py-2 text-sm font-semibold text-slate-200 transition hover:border-cyan-400 hover:text-white"
-                >
-                  Obnovit
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      downloadTextFile("family-quest-ukoly.ics", buildIcs(tasks), "text/calendar;charset=utf-8")
+                    }
+                    className="rounded-2xl border border-slate-700 px-4 py-2 text-sm font-semibold text-slate-200 transition hover:border-cyan-400 hover:text-white"
+                  >
+                    Do kalendáře (.ics)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onDataChanged}
+                    className="rounded-2xl border border-slate-700 px-4 py-2 text-sm font-semibold text-slate-200 transition hover:border-cyan-400 hover:text-white"
+                  >
+                    Obnovit
+                  </button>
+                </div>
               </div>
               <div className="mb-4 grid gap-3 sm:grid-cols-2">
                 <label className="block">
@@ -2200,7 +2211,6 @@ function Admin({
               )}
 
             {adminTab === "tasks" && <RecurringTasksPanel api={api} players={players} onChanged={onDataChanged} />}
-            {adminTab === "tasks" && <WeekCalendar tasks={tasks} />}
 
             {adminTab === "rewards" && (
             <section id="reward-list" className="scroll-mt-6 rounded-3xl border border-slate-800 bg-slate-900 p-5 shadow-xl">

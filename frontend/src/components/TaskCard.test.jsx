@@ -45,3 +45,22 @@ test("spusti dokonceni ukolu, kdyz je pripraveny", async () => {
 
   expect(onComplete).toHaveBeenCalledTimes(1);
 });
+
+test("cizí úkol v rodičovském pohledu nemá tlačítko ke splnění a ukáže jméno dítěte", () => {
+  render(
+    <TaskCard
+      title="Domácí práce: Kuchyně"
+      xp={20}
+      gold={10}
+      isDaily
+      isCompleted={false}
+      approved={false}
+      assigneeName="Adam"
+      readOnly
+      onComplete={() => {}}
+    />
+  );
+
+  expect(screen.getByText("Adam")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Označit jako splněné" })).not.toBeInTheDocument();
+});

@@ -27,6 +27,7 @@ function TaskCard({
   aiFlagged = false,
   aiReviewNote = "",
   assigneeName = "",
+  readOnly = false,
   busy = false,
   onComplete,
 }) {
@@ -99,6 +100,7 @@ function TaskCard({
         </span>
       </div>
 
+      {readOnly ? null : (
       <div className="mt-3">
         <button
           type="button"
@@ -117,6 +119,7 @@ function TaskCard({
             : "Označit jako splněné"}
         </button>
       </div>
+      )}
     </article>
   );
 }
