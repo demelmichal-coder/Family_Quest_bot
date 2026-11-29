@@ -26,6 +26,7 @@ function TaskCard({
   proofSubmittedAt = null,
   aiFlagged = false,
   aiReviewNote = "",
+  assigneeName = "",
   busy = false,
   onComplete,
 }) {
@@ -36,6 +37,9 @@ function TaskCard({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex-1">
           <div className="flex flex-wrap items-center gap-2">
+            {assigneeName ? (
+              <span className="rounded-full bg-white/20 px-3 py-1 text-xs font-black text-white">{assigneeName}</span>
+            ) : null}
             <h3 className="brawl-subtitle text-xl font-black text-yellow-100">{title}</h3>
             {isDaily ? (
               <span className="rounded-full border-2 border-slate-950 bg-yellow-300 px-3 py-1 text-xs font-bold uppercase tracking-[0.2em] text-yellow-950">

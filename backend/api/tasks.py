@@ -75,7 +75,7 @@ def list_tasks(
         return []
     if current_user.role == ROLE_PARENT:
         query = (
-            db.query(Task)
+            db.query(Task, User)
             .join(User, Task.user_id == User.id)
             .filter(
                 User.family_id == current_user.family_id,
@@ -84,7 +84,11 @@ def list_tasks(
         )
         if due_date is not None:
             query = query.filter(Task.due_date == due_date)
-        return query.all()
+        result = []
+        for task, owner in query.all():
+            task.assignee_name = owner.username
+            result.append(task)
+        return result
 
     today_local = datetime.now(timezone.utc).astimezone(APP_TIMEZONE).date()
     query = (
@@ -108,15 +112,31 @@ def get_schedule(
 ):
     days = max(1, min(days, 14))
     today = datetime.now(timezone.utc).astimezone(APP_TIMEZONE).date()
-    templates = (
-        db.query(Task)
-        .filter(
-            Task.user_id == current_user.id,
-            Task.recurrence.isnot(None),
-            Task.parent_task_id.is_(None),
+    is_parent = current_user.role == ROLE_PARENT
+    if is_parent:
+        # Rodič vidí plán všech dětí v rodině (s jejich jmény).
+        rows = (
+            db.query(Task, User)
+            .join(User, Task.user_id == User.id)
+            .filter(
+                User.family_id == current_user.family_id,
+                User.role != ROLE_PARENT,
+                Task.recurrence.isnot(None),
+                Task.parent_task_id.is_(None),
+            )
+            .all()
         )
-        .all()
-    )
+    else:
+        rows = [
+            (t, None)
+            for t in db.query(Task)
+            .filter(
+                Task.user_id == current_user.id,
+                Task.recurrence.isnot(None),
+                Task.parent_task_id.is_(None),
+            )
+            .all()
+        ]
     plan = []
     for offset in range(days):
         day = today + timedelta(days=offset)
@@ -128,11 +148,12 @@ def get_schedule(
                 "xp": t.xp,
                 "gold": t.gold,
                 "requires_proof": bool(t.requires_proof),
+                "child_name": owner.username if owner else None,
             }
-            for t in templates
+            for t, owner in rows
             if _should_run_today(t.recurrence, t.recurrence_days, weekday)
         ]
-        items.sort(key=lambda item: item["title"])
+        items.sort(key=lambda item: (item["child_name"] or "", item["title"]))
         plan.append({"date": day.isoformat(), "is_weekend": weekday >= 5, "tasks": items})
     return plan
 

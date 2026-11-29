@@ -182,3 +182,33 @@ def test_unfinished_instances_from_previous_days_are_removed_and_proof_is_copied
         assert today.requires_proof is True
     finally:
         db.close()
+
+
+def test_schedule_shows_children_plan_to_parent_and_own_plan_to_child():
+    from api.tasks import get_schedule
+
+    _reset()
+    db = SessionLocal()
+    try:
+        family = Family(name="S", invite_code="SCHED01")
+        db.add(family)
+        db.flush()
+        parent = User(telegram_id="pwa-sched-p", username="Michal", role="parent", family_id=family.id)
+        child = User(telegram_id="pwa-sched-c", username="Filip", role="child", family_id=family.id)
+        db.add_all([parent, child])
+        db.flush()
+        db.add(Task(title="Vikend: Vysavani", xp=20, gold=10, user_id=child.id,
+                    recurrence="custom", recurrence_days="5,6", requires_proof=True))
+        db.commit()
+        db.refresh(parent)
+        db.refresh(child)
+
+        as_parent = get_schedule(days=7, db=db, current_user=parent)
+        as_child = get_schedule(days=7, db=db, current_user=child)
+        weekend_days = [d for d in as_parent if d["is_weekend"]]
+        assert weekend_days and all(d["tasks"] and d["tasks"][0]["child_name"] == "Filip" for d in weekend_days if d["tasks"])
+        assert all(not d["tasks"] for d in as_parent if not d["is_weekend"])
+        assert any(d["tasks"] for d in as_child)
+        assert all(t["child_name"] is None for d in as_child for t in d["tasks"])
+    finally:
+        db.close()

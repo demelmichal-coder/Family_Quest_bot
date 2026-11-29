@@ -163,6 +163,11 @@ function QuestChip({ icon, label, value, accent = "bg-white/70 text-slate-900" }
   );
 }
 
+// Rutina = denní úkol nebo instance opakovaného úkolu (vytvořená plánovačem).
+function isRoutineTask(task) {
+  return Boolean(task.is_daily) || task.parent_task_id != null;
+}
+
 function Dashboard({
   user,
   tasks,
@@ -203,11 +208,14 @@ function Dashboard({
   const currentLevelXp = (user?.xp || 0) % 100;
   const todayIsWeekend = [0, 6].includes(new Date().getDay());
   const todayDailyTasks = useMemo(
-    () => tasks.filter((task) => task.is_daily && !task.is_completed),
+    () =>
+      tasks
+        .filter((task) => isRoutineTask(task) && !task.is_completed)
+        .sort((a, b) => (a.assignee_name || "").localeCompare(b.assignee_name || "")),
     [tasks]
   );
   const extraTasks = useMemo(
-    () => tasks.filter((task) => !task.is_daily && !task.is_completed),
+    () => tasks.filter((task) => !isRoutineTask(task) && !task.is_completed),
     [tasks]
   );
   const waitingApprovalTasks = useMemo(
@@ -618,6 +626,7 @@ function Dashboard({
                       dueTime={task.due_time}
                       feedback={task.feedback}
                       requiresProof={task.requires_proof}
+                      assigneeName={task.assignee_name}
                       proofSubmittedAt={task.proof_submitted_at}
                       aiFlagged={task.ai_flagged}
                       aiReviewNote={task.ai_review_note}
@@ -656,6 +665,7 @@ function Dashboard({
                       dueTime={task.due_time}
                       feedback={task.feedback}
                       requiresProof={task.requires_proof}
+                      assigneeName={task.assignee_name}
                       proofSubmittedAt={task.proof_submitted_at}
                       aiFlagged={task.ai_flagged}
                       aiReviewNote={task.ai_review_note}

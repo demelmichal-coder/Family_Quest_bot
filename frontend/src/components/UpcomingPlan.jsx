@@ -42,7 +42,8 @@ export default function UpcomingPlan({ api }) {
               {day.tasks.length > 0 ? (
                 <ul className="mt-2 space-y-1 text-sm">
                   {day.tasks.map((task) => (
-                    <li key={task.title}>
+                    <li key={`${task.child_name || ""}-${task.title}`}>
+                      {task.child_name ? <strong className="mr-1">{task.child_name}:</strong> : null}
                       {task.title}
                       <span className="ml-2 text-xs text-yellow-900/70">
                         +{task.xp} XP{task.requires_proof ? " · s fotkou" : ""}

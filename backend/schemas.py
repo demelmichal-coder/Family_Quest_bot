@@ -78,6 +78,7 @@ class TaskRead(ORMModel):
     ai_review_note: Optional[str] = None
     ai_flagged: bool = False
     last_reminded_at: Optional[datetime] = None
+    assignee_name: Optional[str] = None  # jen v rodičovském seznamu: komu úkol patří
 
     @field_validator("proof_media_url", mode="after")
     @classmethod
