@@ -54,12 +54,12 @@ describe("RecurringTasksPanel", () => {
 
     await user.click(screen.getByRole("button", { name: "Vytvořit rutinu pro všechny děti" }));
 
-    // 2 děti × 9 šablon (3 rutiny + 4 pracovní úkoly + 2 víkendové), minus Filipova večerní (už existuje) = 17 POSTů
+    // 2 děti × 8 šablon (3 rutiny + 2 střídané + odpadky + 2 víkendové), minus Filipova večerní (už existuje) = 15 POSTů
     await waitFor(() => {
       const posts = api.mock.calls.filter(([path, opts]) => path === "/tasks/recurring" && opts?.method === "POST");
-      expect(posts).toHaveLength(17);
+      expect(posts).toHaveLength(15);
     });
-    expect(await screen.findByText("Rutina vytvořena (17 úkolů).")).toBeInTheDocument();
+    expect(await screen.findByText("Rutina vytvořena (15 úkolů).")).toBeInTheDocument();
   });
 
   it("smazání jde potvrdit a provést", async () => {

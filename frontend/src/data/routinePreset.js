@@ -41,25 +41,24 @@ export const ROUTINE_PRESET = [
 const WEEKDAY_DAYS = [0, 1, 2, 3, 4];
 const WEEKEND_DAYS = [5, 6];
 
-// Domácí práce o pracovních dnech: 4 úkoly, každý den jiné dítě.
+// Domácí práce o pracovních dnech: 2 úkoly se střídají mezi dětmi, ostatní „sloty“ jsou volné dny.
 export const CHORES = [
   {
     title: "Domácí práce: Kuchyně",
     description: "Vyklidit nebo naskládat nádobí do myčky, případně utřít jídelní stůl po večeři.",
   },
   {
-    title: "Domácí práce: Odpadky",
-    description: "Vynést koš (tříděný i směsný odpad).",
-  },
-  {
-    title: "Domácí práce: Péče o mazlíčky",
-    description: "Nasypat krmení, vyměnit vodu nebo vyvenčit psa.",
-  },
-  {
     title: "Domácí práce: Prádlo",
     description: "Roztřídit své špinavé prádlo do koše, nebo si uklidit vyprané a složené oblečení do skříně.",
   },
 ];
+
+// Odpadky stačí jednou týdně: každé dítě má svůj den (Po–Čt), ať nevynášejí všichni naráz.
+export const TRASH_CHORE = {
+  title: "Domácí práce: Odpadky",
+  description: "Vynést koš (tříděný i směsný odpad). Stačí jednou týdně.",
+};
+const TRASH_DAYS = [0, 1, 2, 3];
 
 // Víkendový úklid: stejné střídání, jen o sobotě a neděli.
 export const WEEKEND_CHORES = [
@@ -81,11 +80,13 @@ export const WEEKEND_CHORES = [
   },
 ];
 
-// Rotace: dítě s indexem k dělá v den d úkol (k + d) mod počet úkolů.
+// Rotace: dítě s indexem k dělá v den d úkol (k + d) mod 4; číslo bez úkolu = volný den.
 // Každý den tak má každý úkol jiné dítě a úkol se u dítěte střídá.
+const ROTATION_SLOTS = 4;
+
 function rotatedTemplates(chores, days, childIndex) {
   return chores.flatMap((chore, choreIndex) => {
-    const active = days.filter((day) => (childIndex + day) % chores.length === choreIndex);
+    const active = days.filter((day) => (childIndex + day) % ROTATION_SLOTS === choreIndex);
     if (active.length === 0) return [];
     return [
       {
@@ -101,9 +102,22 @@ function rotatedTemplates(chores, days, childIndex) {
   });
 }
 
+function trashTemplate(childIndex) {
+  return {
+    title: TRASH_CHORE.title,
+    description: TRASH_CHORE.description,
+    xp: 20,
+    gold: 10,
+    requires_proof: true,
+    recurrence: "custom",
+    recurrence_days: String(TRASH_DAYS[childIndex % TRASH_DAYS.length]),
+  };
+}
+
 export function choreRoutinesFor(childIndex) {
   return [
     ...rotatedTemplates(CHORES, WEEKDAY_DAYS, childIndex),
+    trashTemplate(childIndex),
     ...rotatedTemplates(WEEKEND_CHORES, WEEKEND_DAYS, childIndex),
   ];
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { choreRoutinesFor, CHORES, WEEKEND_CHORES } from "./routinePreset";
+import { choreRoutinesFor, CHORES, TRASH_CHORE, WEEKEND_CHORES } from "./routinePreset";
 
 // Kontrola rotace pro 4 děti: každý den každý úkol dělá právě jedno dítě.
 describe("rotace domácích prací", () => {
@@ -17,13 +17,23 @@ describe("rotace domácích prací", () => {
     return found;
   }
 
-  it("pracovní dny: každý úkol má každý den přesně jedno dítě", () => {
+  it("pracovní dny: každý úkol má každý den přesně jedno dítě (ostatní děti mají volno)", () => {
     const titles = CHORES.map((c) => c.title);
     for (const day of [0, 1, 2, 3, 4]) {
       const assigned = assignedOn(day, titles);
-      expect(assigned).toHaveLength(4);
+      expect(assigned).toHaveLength(2);
       expect(new Set(assigned.map((a) => a.title))).toEqual(new Set(titles));
     }
+  });
+
+  it("odpadky vynáší každé dítě jen jednou týdně, každé v jiný den", () => {
+    const days = perChild.map((templates) => {
+      const trash = templates.filter((t) => t.title === TRASH_CHORE.title);
+      expect(trash).toHaveLength(1);
+      expect(trash[0].recurrence_days.split(",")).toHaveLength(1);
+      return trash[0].recurrence_days;
+    });
+    expect(new Set(days).size).toBe(4);
   });
 
   it("víkend: sobota a neděle jsou pokryté stejně", () => {
