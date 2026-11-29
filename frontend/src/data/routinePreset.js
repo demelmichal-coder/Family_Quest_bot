@@ -53,12 +53,32 @@ export const CHORES = [
   },
 ];
 
-// Odpadky stačí jednou týdně: každé dítě má svůj den (Po–Čt), ať nevynášejí všichni naráz.
+// Odpadky stačí jednou týdně na celou rodinu: každý čtvrtek večer je na řadě jiné dítě.
 export const TRASH_CHORE = {
   title: "Domácí práce: Odpadky",
-  description: "Vynést koš (tříděný i směsný odpad). Stačí jednou týdně.",
+  description: "Vynést koš (tříděný i směsný odpad). Jednou týdně, ve čtvrtek večer; děti se střídají po týdnech.",
 };
-const TRASH_DAYS = [0, 1, 2, 3];
+const TRASH_WEEKDAY = 3; // čtvrtek (0 = pondělí)
+const TRASH_TIME = "18:00";
+
+// Číslo týdne stejné jako v backendu (scheduler.week_index): každé pondělí +1.
+export function weekIndex(date) {
+  const ordinal = Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000) + 719163;
+  return Math.floor((ordinal - 1) / 7);
+}
+
+// Pravidlo 'den:počet:pozice' – stejný význam jako recurrence "rotation" v backendu.
+export function rotationRunsOn(rule, date) {
+  const [weekday, size, position] = rule.split(":").map(Number);
+  const mondayBased = (date.getDay() + 6) % 7;
+  return mondayBased === weekday && weekIndex(date) % size === position;
+}
+
+function nextThursday(from) {
+  const mondayBased = (from.getDay() + 6) % 7;
+  const ahead = (TRASH_WEEKDAY - mondayBased + 7) % 7;
+  return new Date(from.getFullYear(), from.getMonth(), from.getDate() + ahead);
+}
 
 // Víkendový úklid: stejné střídání, jen o sobotě a neděli.
 export const WEEKEND_CHORES = [
@@ -102,29 +122,33 @@ function rotatedTemplates(chores, days, childIndex) {
   });
 }
 
-function trashTemplate(childIndex) {
+// Dítě s indexem 0 je na řadě první nadcházející čtvrtek, další děti postupně po týdnech.
+function trashTemplate(childIndex, childCount, today) {
+  const size = Math.max(1, childCount);
+  const position = (weekIndex(nextThursday(today)) + childIndex) % size;
   return {
     title: TRASH_CHORE.title,
     description: TRASH_CHORE.description,
     xp: 20,
     gold: 10,
     requires_proof: true,
-    recurrence: "custom",
-    recurrence_days: String(TRASH_DAYS[childIndex % TRASH_DAYS.length]),
+    due_time: TRASH_TIME,
+    recurrence: "rotation",
+    recurrence_days: `${TRASH_WEEKDAY}:${size}:${position}`,
   };
 }
 
-export function choreRoutinesFor(childIndex) {
+export function choreRoutinesFor(childIndex, childCount = 1, today = new Date()) {
   return [
     ...rotatedTemplates(CHORES, WEEKDAY_DAYS, childIndex),
-    trashTemplate(childIndex),
+    trashTemplate(childIndex, childCount, today),
     ...rotatedTemplates(WEEKEND_CHORES, WEEKEND_DAYS, childIndex),
   ];
 }
 
 // Celá předvolba pro jedno dítě (pořadí v rodině určuje, který úkol kdy dělá).
-export function routinesFor(childIndex) {
-  return [...ROUTINE_PRESET, ...choreRoutinesFor(childIndex)];
+export function routinesFor(childIndex, childCount = 1, today = new Date()) {
+  return [...ROUTINE_PRESET, ...choreRoutinesFor(childIndex, childCount, today)];
 }
 
 // Plán se volí jedním výběrem; „Vypnuto“ = vlastní plán bez dnů.

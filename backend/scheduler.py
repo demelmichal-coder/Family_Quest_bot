@@ -24,10 +24,26 @@ REMINDER_CATCH_UP = timedelta(hours=3)
 # Ale ulozeno jako CSV cisel 0-6 (0=Po)
 
 
-def _should_run_today(recurrence: str, recurrence_days: str, today_weekday: int) -> bool:
+def week_index(day) -> int:
+    """Cislo tydne od zacatku kalendare (kazde pondeli +1); stabilni i pres hranici roku."""
+    return (day.toordinal() - 1) // 7
+
+
+def _should_run_today(recurrence: str, recurrence_days: str, today_weekday: int, today_date=None) -> bool:
     """Vraci True, pokud recurring task ma byt dnes aktivni."""
     if not recurrence:
         return False
+    if recurrence == "rotation":
+        # 'den:pocet:pozice' napr. '3:2:1' = ve ctvrtek, kazdy 2. tyden, v tydnech s indexem % 2 == 1
+        if today_date is None or not recurrence_days:
+            return False
+        try:
+            weekday, size, position = (int(part) for part in recurrence_days.split(":"))
+        except ValueError:
+            return False
+        if size < 1:
+            return False
+        return today_weekday == weekday and week_index(today_date) % size == position
     if recurrence == "daily":
         return True
     if recurrence == "weekly":
@@ -74,7 +90,9 @@ def reset_recurring_tasks(now_utc: datetime | None = None):
         created_count = 0
 
         for parent_task in parent_tasks:
-            if not _should_run_today(parent_task.recurrence, parent_task.recurrence_days, today_weekday):
+            if not _should_run_today(
+                parent_task.recurrence, parent_task.recurrence_days, today_weekday, today_local.date()
+            ):
                 continue
 
             # Zkontroluj, ze na dnes jeste neni zalozena instance

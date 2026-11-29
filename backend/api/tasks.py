@@ -148,10 +148,11 @@ def get_schedule(
                 "xp": t.xp,
                 "gold": t.gold,
                 "requires_proof": bool(t.requires_proof),
+                "due_time": t.due_time,
                 "child_name": owner.username if owner else None,
             }
             for t, owner in rows
-            if _should_run_today(t.recurrence, t.recurrence_days, weekday)
+            if _should_run_today(t.recurrence, t.recurrence_days, weekday, day)
         ]
         items.sort(key=lambda item: (item["child_name"] or "", item["title"]))
         plan.append({"date": day.isoformat(), "is_weekend": weekday >= 5, "tasks": items})

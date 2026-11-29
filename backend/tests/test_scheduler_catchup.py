@@ -212,3 +212,23 @@ def test_schedule_shows_children_plan_to_parent_and_own_plan_to_child():
         assert all(t["child_name"] is None for d in as_child for t in d["tasks"])
     finally:
         db.close()
+
+
+def test_rotation_recurrence_alternates_children_every_week_on_thursday():
+    from datetime import date, timedelta
+
+    first_thursday = date(2026, 12, 3)
+    position_adam = scheduler.week_index(first_thursday) % 2
+    adam = f"3:2:{position_adam}"
+    filip = f"3:2:{(position_adam + 1) % 2}"
+
+    for week in range(6):
+        thursday = first_thursday + timedelta(weeks=week)
+        runs = [
+            scheduler._should_run_today("rotation", rule, thursday.weekday(), thursday)
+            for rule in (adam, filip)
+        ]
+        assert runs == ([True, False] if week % 2 == 0 else [False, True])
+        # jiný den než čtvrtek se nikdy nespustí
+        friday = thursday + timedelta(days=1)
+        assert not scheduler._should_run_today("rotation", adam, friday.weekday(), friday)

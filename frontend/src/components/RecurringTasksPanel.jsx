@@ -38,7 +38,7 @@ export default function RecurringTasksPanel({ api, players, onChanged }) {
     let created = 0;
     try {
       for (const [index, child] of players.entries()) {
-        for (const routine of routinesFor(index)) {
+        for (const routine of routinesFor(index, players.length)) {
           const exists = templates.some((item) => item.user_id === child.id && item.title === routine.title);
           if (exists) continue;
           await api("/tasks/recurring", {
@@ -52,6 +52,7 @@ export default function RecurringTasksPanel({ api, players, onChanged }) {
               recurrence: routine.recurrence,
               recurrence_days: routine.recurrence_days,
               requires_proof: Boolean(routine.requires_proof),
+              due_time: routine.due_time || null,
             },
           });
           created += 1;

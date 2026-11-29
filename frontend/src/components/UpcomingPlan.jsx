@@ -46,7 +46,7 @@ export default function UpcomingPlan({ api }) {
                       {task.child_name ? <strong className="mr-1">{task.child_name}:</strong> : null}
                       {task.title}
                       <span className="ml-2 text-xs text-yellow-900/70">
-                        +{task.xp} XP{task.requires_proof ? " · s fotkou" : ""}
+                        +{task.xp} XP{task.due_time ? ` · ${task.due_time}` : ""}{task.requires_proof ? " · s fotkou" : ""}
                       </span>
                     </li>
                   ))}
