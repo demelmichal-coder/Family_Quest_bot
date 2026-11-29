@@ -81,7 +81,7 @@ test("zobrazi denni a mimoradne ukoly oddelene", () => {
     />
   );
 
-  expect(screen.getByRole("heading", { name: "Dnešní úkoly" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: /^Dnešní úkoly/ })).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Mimořádné úkoly" })).toBeInTheDocument();
   expect(screen.getByText(/Level 2/)).toBeInTheDocument();
   expect(screen.getByText("35/100 XP")).toBeInTheDocument();

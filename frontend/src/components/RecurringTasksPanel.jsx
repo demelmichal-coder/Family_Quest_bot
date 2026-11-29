@@ -51,7 +51,7 @@ export default function RecurringTasksPanel({ api, players, onChanged }) {
               user_id: child.id,
               recurrence: routine.recurrence,
               recurrence_days: routine.recurrence_days,
-              requires_proof: false,
+              requires_proof: Boolean(routine.requires_proof),
             },
           });
           created += 1;

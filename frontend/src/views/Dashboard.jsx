@@ -13,6 +13,7 @@ import ProgressBar from "../components/ProgressBar";
 import InstallAppButton from "../components/InstallAppButton";
 import PushSubscribeButton from "../components/PushSubscribeButton";
 import TaskCard from "../components/TaskCard";
+import UpcomingPlan from "../components/UpcomingPlan";
 import ChangePinPanel from "../components/ChangePinPanel";
 import FamilyGoalCard from "../components/FamilyGoalCard";
 import QuietHoursSettings from "../components/QuietHoursSettings";
@@ -200,6 +201,7 @@ function Dashboard({
   const level = Math.floor((user?.xp || 0) / 100) + 1;
   const previousLevelRef = useRef(level);
   const currentLevelXp = (user?.xp || 0) % 100;
+  const todayIsWeekend = [0, 6].includes(new Date().getDay());
   const todayDailyTasks = useMemo(
     () => tasks.filter((task) => task.is_daily && !task.is_completed),
     [tasks]
@@ -594,7 +596,9 @@ function Dashboard({
 
               <section className="space-y-4">
                 <div className="mt-6 flex items-center justify-between">
-                  <h2 className="text-2xl font-black text-yellow-100">Dnešní úkoly</h2>
+                  <h2 className="text-2xl font-black text-yellow-100">
+                    Dnešní úkoly · {todayIsWeekend ? "víkend" : "pracovní den"}
+                  </h2>
                   <div className="rounded-full bg-yellow-950 px-3 py-1 text-sm font-bold text-yellow-100">
                     {todayDailyTasks.length}
                   </div>
@@ -627,6 +631,8 @@ function Dashboard({
                   </div>
                 )}
               </section>
+
+              <UpcomingPlan api={api} />
 
               <section className="space-y-4">
                 <div className="mt-6 flex items-center justify-between">

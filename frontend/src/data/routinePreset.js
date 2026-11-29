@@ -92,6 +92,7 @@ function rotatedTemplates(chores, days, childIndex) {
         title: chore.title,
         description: chore.description,
         xp: 20,
+        requires_proof: true,
         gold: 10,
         recurrence: "custom",
         recurrence_days: active.join(","),

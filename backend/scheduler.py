@@ -56,6 +56,21 @@ def reset_recurring_tasks(now_utc: datetime | None = None):
             Task.parent_task_id.is_(None),
         ).all()
 
+        # Nesplněné úkoly z minulých dnů se smažou; na dnešek se vytvoří nové.
+        stale = (
+            db.query(Task)
+            .filter(
+                Task.parent_task_id.isnot(None),
+                Task.due_date < today_local.date(),
+                Task.is_completed.is_(False),
+            )
+            .all()
+        )
+        for stale_task in stale:
+            db.delete(stale_task)
+        if stale:
+            logger.info("Recurring tasks: smazano %d nesplnenych ukolu z minulych dni", len(stale))
+
         created_count = 0
 
         for parent_task in parent_tasks:
@@ -83,6 +98,7 @@ def reset_recurring_tasks(now_utc: datetime | None = None):
                 is_daily=parent_task.is_daily,
                 is_completed=False,
                 approved=False,
+                requires_proof=bool(parent_task.requires_proof),
                 user_id=parent_task.user_id,
                 parent_task_id=parent_task.id,
                 recurrence=None,  # Instance nema samu recurrence
@@ -95,8 +111,9 @@ def reset_recurring_tasks(now_utc: datetime | None = None):
             db.add(new_instance)
             created_count += 1
 
-        if created_count:
+        if created_count or stale:
             db.commit()
+        if created_count:
             logger.info("Recurring tasks: %d novych instanci vytvoreno", created_count)
     except Exception:
         logger.exception("Chyba pri vytvarani instanci recurring ukolu")

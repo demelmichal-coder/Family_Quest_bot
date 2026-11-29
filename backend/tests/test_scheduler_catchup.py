@@ -152,3 +152,33 @@ def test_weekly_challenge_is_not_recreated_after_completion_on_same_day():
         assert db.query(FamilyChallenge).filter(FamilyChallenge.family_id == family_id).count() == 1
     finally:
         db.close()
+
+
+def test_unfinished_instances_from_previous_days_are_removed_and_proof_is_copied():
+    _reset()
+    child_id = _seed_child(recurrence="daily")
+    db = SessionLocal()
+    try:
+        template = db.query(Task).filter(Task.user_id == child_id, Task.recurrence.isnot(None)).first()
+        template.requires_proof = True
+        yesterday = datetime(2026, 11, 27, 9, 0, tzinfo=timezone.utc).date()
+        db.add(Task(title="Vcera nesplneno", xp=5, gold=1, user_id=child_id, parent_task_id=template.id,
+                    due_date=yesterday, is_completed=False, approved=False))
+        db.add(Task(title="Vcera hotovo", xp=5, gold=1, user_id=child_id, parent_task_id=template.id,
+                    due_date=yesterday, is_completed=True, approved=False))
+        db.commit()
+    finally:
+        db.close()
+
+    scheduler.reset_recurring_tasks(datetime(2026, 11, 28, 9, 0, tzinfo=timezone.utc))
+
+    db = SessionLocal()
+    try:
+        titles = {t.title for t in db.query(Task).filter(Task.user_id == child_id).all()}
+        assert "Vcera nesplneno" not in titles
+        assert "Vcera hotovo" in titles
+        today = db.query(Task).filter(Task.user_id == child_id, Task.parent_task_id.isnot(None),
+                                      Task.due_date == datetime(2026, 11, 28).date()).one()
+        assert today.requires_proof is True
+    finally:
+        db.close()

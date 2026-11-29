@@ -1,6 +1,6 @@
 # tasks.py - API endpointy pro ukoly
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
@@ -14,6 +14,7 @@ from messages import TASK_DELETED, TASK_NOT_FOUND
 from models import Task, User
 from notify import send_telegram_message
 from push_notify import send_push_to_user_by_id
+from scheduler import _should_run_today
 from schemas import MessageResponse, TaskCreate, TaskFeedbackWrite, TaskRead
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])
@@ -97,6 +98,43 @@ def list_tasks(
     if due_date is not None:
         query = query.filter(Task.due_date == due_date)
     return query.all()
+
+
+@router.get("/schedule", summary="Plan ukolu na dalsi dny (pro dite)")
+def get_schedule(
+    days: int = 7,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    days = max(1, min(days, 14))
+    today = datetime.now(timezone.utc).astimezone(APP_TIMEZONE).date()
+    templates = (
+        db.query(Task)
+        .filter(
+            Task.user_id == current_user.id,
+            Task.recurrence.isnot(None),
+            Task.parent_task_id.is_(None),
+        )
+        .all()
+    )
+    plan = []
+    for offset in range(days):
+        day = today + timedelta(days=offset)
+        weekday = day.weekday()
+        items = [
+            {
+                "title": t.title,
+                "description": t.description,
+                "xp": t.xp,
+                "gold": t.gold,
+                "requires_proof": bool(t.requires_proof),
+            }
+            for t in templates
+            if _should_run_today(t.recurrence, t.recurrence_days, weekday)
+        ]
+        items.sort(key=lambda item: item["title"])
+        plan.append({"date": day.isoformat(), "is_weekend": weekday >= 5, "tasks": items})
+    return plan
 
 
 @router.get("/{task_id:int}", summary="Detail ukolu", response_model=TaskRead)
