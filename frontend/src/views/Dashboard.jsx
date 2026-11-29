@@ -17,7 +17,6 @@ import UpcomingPlan from "../components/UpcomingPlan";
 import ChangePinPanel from "../components/ChangePinPanel";
 import FamilyGoalCard from "../components/FamilyGoalCard";
 import QuietHoursSettings from "../components/QuietHoursSettings";
-import WeekCalendar from "../components/WeekCalendar";
 import WeeklyOverview from "../components/WeeklyOverview";
 import WishesPanel from "../components/WishesPanel";
 import Shop from "./Shop";
@@ -232,19 +231,6 @@ function Dashboard({
   const completionPercent = totalTaskPool > 0 ? Math.round((completedTasks.length / totalTaskPool) * 100) : 0;
   const nextStreakGoal = user?.current_streak >= 14 ? 30 : user?.current_streak >= 7 ? 14 : user?.current_streak >= 3 ? 7 : 3;
   const daysToGoal = Math.max(0, nextStreakGoal - (user?.current_streak || 0));
-  const bossTask = useMemo(() => {
-    const candidates = [...todayDailyTasks, ...extraTasks];
-    if (candidates.length === 0) return null;
-
-    return candidates
-      .slice()
-      .sort((a, b) => {
-        const scoreA = (a.xp || 0) * 2 + (a.gold || 0) * 3 + (a.requires_proof ? 8 : 0);
-        const scoreB = (b.xp || 0) * 2 + (b.gold || 0) * 3 + (b.requires_proof ? 8 : 0);
-        return scoreB - scoreA;
-      })[0];
-  }, [todayDailyTasks, extraTasks]);
-
   useEffect(() => {
     if (level > previousLevelRef.current) {
       setShowLevelUpBanner(true);
@@ -596,12 +582,6 @@ function Dashboard({
         {tab === DASHBOARD_TAB_MISSIONS ? (
           <section className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
             <div className="space-y-4">
-              <div className="grid grid-cols-3 gap-2 md:gap-4">
-                <StatCard label="Čeká na schválení" value={waitingApprovalTasks.length} tone="amber" />
-                <StatCard label="Dnešní úkoly" value={todayDailyTasks.length} tone="emerald" />
-                <StatCard label="Mimořádné úkoly" value={extraTasks.length} tone="cyan" />
-              </div>
-
               <section className="space-y-4">
                 <div className="mt-6 flex items-center justify-between">
                   <h2 className="text-2xl font-black text-yellow-100">
@@ -701,28 +681,6 @@ function Dashboard({
             </div>
 
             <aside className="brawl-panel rounded-[32px] border-yellow-300/60 bg-gradient-to-b from-violet-800/90 to-indigo-900/95 p-5 shadow-xl">
-              <div className="brawl-accent-card rounded-2xl border-cyan-300/60 bg-cyan-900/70 px-4 py-3">
-                <h3 className="brawl-subtitle text-lg font-black text-cyan-100">Boss týdne</h3>
-                <p className="mt-1 text-xs font-semibold text-cyan-200/90">Nejtěžší mise s nejlepším lootem.</p>
-                {bossTask ? (
-                  <div className="mt-3 rounded-xl border-2 border-slate-900 bg-cyan-950/80 px-3 py-3">
-                    <div className="text-sm font-black text-cyan-100">{bossTask.title}</div>
-                    {bossTask.description ? (
-                      <div className="mt-1 text-xs text-cyan-200/85">{bossTask.description}</div>
-                    ) : null}
-                    <div className="mt-2 flex flex-wrap gap-2 text-xs font-bold">
-                      <span className="rounded-full border border-slate-900 bg-cyan-300 px-2 py-1 text-cyan-950">+{bossTask.xp} XP</span>
-                      <span className="rounded-full border border-slate-900 bg-amber-300 px-2 py-1 text-amber-950">+{bossTask.gold} Gold</span>
-                      {bossTask.requires_proof ? (
-                        <span className="rounded-full border border-slate-900 bg-fuchsia-300 px-2 py-1 text-fuchsia-950">proof</span>
-                      ) : null}
-                    </div>
-                  </div>
-                ) : (
-                  <div className="mt-2 text-sm text-cyan-200/85">Boss mise se objeví, jakmile bude aktivní úkol.</div>
-                )}
-              </div>
-
               {challenges && challenges.length > 0 && (
                 <div className="brawl-accent-card mt-4 rounded-2xl border-fuchsia-300/60 bg-fuchsia-900/70 px-4 py-3">
                   <h3 className="brawl-subtitle text-lg font-black text-fuchsia-100">🏆 Výzvy rodiny</h3>
@@ -797,7 +755,6 @@ function Dashboard({
           </section>
         ) : null}
 
-        {tab === DASHBOARD_TAB_MISSIONS ? <WeekCalendar tasks={tasks} /> : null}
 
         {tab === DASHBOARD_TAB_SHOP ? (
           <Shop
