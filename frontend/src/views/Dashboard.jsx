@@ -14,6 +14,7 @@ import InstallAppButton from "../components/InstallAppButton";
 import PushSubscribeButton from "../components/PushSubscribeButton";
 import TaskCard from "../components/TaskCard";
 import UpcomingPlan from "../components/UpcomingPlan";
+import DayPlan from "../components/DayPlan";
 import ChangePinPanel from "../components/ChangePinPanel";
 import FamilyGoalCard from "../components/FamilyGoalCard";
 import QuietHoursSettings from "../components/QuietHoursSettings";
@@ -205,7 +206,6 @@ function Dashboard({
   const level = Math.floor((user?.xp || 0) / 100) + 1;
   const previousLevelRef = useRef(level);
   const currentLevelXp = (user?.xp || 0) % 100;
-  const todayIsWeekend = [0, 6].includes(new Date().getDay());
   const todayDailyTasks = useMemo(
     () =>
       tasks
@@ -213,6 +213,14 @@ function Dashboard({
         .sort((a, b) => (a.assignee_name || "").localeCompare(b.assignee_name || "")),
     [tasks]
   );
+  // Plán dne: dnešní rutiny včetně splněných (starší splněné se nepočítají).
+  const todayPlanTasks = useMemo(() => {
+    const now = new Date();
+    const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    return tasks
+      .filter((task) => isRoutineTask(task) && (!task.is_completed || task.due_date === todayKey))
+      .sort((a, b) => (a.assignee_name || "").localeCompare(b.assignee_name || ""));
+  }, [tasks]);
   const extraTasks = useMemo(
     () => tasks.filter((task) => !isRoutineTask(task) && !task.is_completed),
     [tasks]
@@ -582,45 +590,13 @@ function Dashboard({
         {tab === DASHBOARD_TAB_MISSIONS ? (
           <section className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
             <div className="space-y-4">
-              <section className="space-y-4">
-                <div className="mt-6 flex items-center justify-between">
-                  <h2 className="text-2xl font-black text-yellow-100">
-                    Dnešní úkoly · {todayIsWeekend ? "víkend" : "pracovní den"}
-                  </h2>
-                  <div className="rounded-full bg-yellow-950 px-3 py-1 text-sm font-bold text-yellow-100">
-                    {todayDailyTasks.length}
-                  </div>
-                </div>
-
-                {todayDailyTasks.length > 0 ? (
-                  todayDailyTasks.map((task) => (
-                    <TaskCard
-                      key={task.id}
-                      title={task.title}
-                      description={task.description}
-                      xp={task.xp}
-                      gold={task.gold}
-                      isDaily={task.is_daily}
-                      isCompleted={task.is_completed}
-                      approved={task.approved}
-                      dueTime={task.due_time}
-                      feedback={task.feedback}
-                      requiresProof={task.requires_proof}
-                      assigneeName={task.assignee_name}
-                      readOnly={user?.role === "parent" && task.user_id != null && task.user_id !== user.id}
-                      proofSubmittedAt={task.proof_submitted_at}
-                      aiFlagged={task.ai_flagged}
-                      aiReviewNote={task.ai_review_note}
-                      busy={activeTaskId === task.id}
-                      onComplete={() => handleCompleteTask(task.id)}
-                    />
-                  ))
-                ) : (
-                  <div className="rounded-[28px] border border-dashed border-emerald-300 bg-emerald-50/80 p-8 text-center text-emerald-950/70">
-                    🌤️ Na dnešek nemáš žádný denní úkol. Užij si volno!
-                  </div>
-                )}
-              </section>
+              <DayPlan
+                tasks={todayPlanTasks}
+                isParent={user?.role === "parent"}
+                currentUserId={user?.id}
+                activeTaskId={activeTaskId}
+                onComplete={handleCompleteTask}
+              />
 
               <UpcomingPlan api={api} />
 

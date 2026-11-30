@@ -89,7 +89,7 @@ test("zobrazi denni a mimoradne ukoly oddelene", () => {
   expect(screen.getAllByText("Uklidit pokoj").length).toBeGreaterThan(0);
   expect(screen.getByText("Precist knihu")).toBeInTheDocument();
   expect(screen.getAllByText("Uklid odpoledne").length).toBeGreaterThan(0);
-  expect(screen.getByText("Pripominka v 07:00")).toBeInTheDocument();
+  expect(screen.getByText("Hotovo")).toBeInTheDocument();
 });
 
 test("dokonci ukol a ukaze potvrzeni", async () => {

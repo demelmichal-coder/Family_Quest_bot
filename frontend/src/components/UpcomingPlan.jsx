@@ -32,10 +32,10 @@ export default function UpcomingPlan({ api }) {
         {plan.map((day) => {
           const date = new Date(`${day.date}T12:00:00`);
           return (
-            <div key={day.date} className="rounded-2xl border border-yellow-300/30 bg-yellow-50/90 p-4 text-yellow-950">
+            <div key={day.date} className="rounded-2xl bg-stone-100 p-4 text-stone-900">
               <p className="text-sm font-black">
                 {DAY_NAMES[date.getDay()]} {date.getDate()}. {date.getMonth() + 1}.
-                <span className="ml-2 text-xs font-semibold text-yellow-900/70">
+                <span className="ml-2 text-xs font-semibold text-stone-600">
                   {day.is_weekend ? "víkend" : "pracovní den"}
                 </span>
               </p>
@@ -45,14 +45,14 @@ export default function UpcomingPlan({ api }) {
                     <li key={`${task.child_name || ""}-${task.title}`}>
                       {task.child_name ? <strong className="mr-1">{task.child_name}:</strong> : null}
                       {task.title}
-                      <span className="ml-2 text-xs text-yellow-900/70">
+                      <span className="ml-2 text-xs text-stone-600">
                         +{task.xp} XP{task.due_time ? ` · ${task.due_time}` : ""}{task.requires_proof ? " · s fotkou" : ""}
                       </span>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="mt-2 text-sm text-yellow-900/70">Volno.</p>
+                <p className="mt-2 text-sm text-stone-600">Volno.</p>
               )}
             </div>
           );
