@@ -12,9 +12,8 @@ import ConfettiReward from "../components/ConfettiReward";
 import ProgressBar from "../components/ProgressBar";
 import InstallAppButton from "../components/InstallAppButton";
 import PushSubscribeButton from "../components/PushSubscribeButton";
-import TaskCard from "../components/TaskCard";
 import UpcomingPlan from "../components/UpcomingPlan";
-import DayPlan from "../components/DayPlan";
+import DayPlan, { isExtraTask } from "../components/DayPlan";
 import ChangePinPanel from "../components/ChangePinPanel";
 import FamilyGoalCard from "../components/FamilyGoalCard";
 import QuietHoursSettings from "../components/QuietHoursSettings";
@@ -225,6 +224,14 @@ function Dashboard({
     () => tasks.filter((task) => !isRoutineTask(task) && !task.is_completed),
     [tasks]
   );
+  // Mimořádné úkoly (otevřené i odeslané ke schválení) jdou do stejného plánu jako rutiny.
+  const planTasks = useMemo(
+    () => [
+      ...todayPlanTasks,
+      ...tasks.filter((task) => isExtraTask(task) && !task.approved),
+    ],
+    [tasks, todayPlanTasks]
+  );
   const waitingApprovalTasks = useMemo(
     () => tasks.filter((task) => task.is_completed && !task.approved),
     [tasks]
@@ -427,8 +434,40 @@ function Dashboard({
     setShowAvatarPicker(false);
   }
 
+  const avatarPicker = showAvatarPicker ? (
+    <div className="flex flex-col items-center gap-2 rounded-2xl border border-cyan-400/40 bg-slate-900 p-3">
+      <div className="flex flex-wrap justify-center gap-2">
+        {["😀", "😎", "🤖", "🐶", "🐱", "🦊", "🐼", "🦁"].map((emoji) => (
+          <button
+            key={emoji}
+            type="button"
+            className="text-2xl transition hover:scale-125"
+            onClick={() => handleEmojiPick(emoji)}
+          >
+            {emoji}
+          </button>
+        ))}
+      </div>
+      <label className="mt-2 block text-xs font-semibold text-cyan-100">
+        Nebo vlastní obrázek
+        <input type="file" accept="image/*" className="mt-1 block" onChange={handleAvatarChange} />
+      </label>
+      <button
+        type="button"
+        className="mt-2 text-xs text-cyan-300 underline"
+        onClick={() => setShowAvatarPicker(false)}
+      >
+        Zavřít
+      </button>
+    </div>
+  ) : null;
+
   return (
-    <div className="brawl-shell relative min-h-screen overflow-hidden px-4 pb-28 pt-4">
+    <div
+      className={`relative min-h-screen overflow-hidden px-4 pb-28 pt-4 ${
+        tab === DASHBOARD_TAB_MISSIONS ? "bg-stone-100" : "brawl-shell"
+      }`}
+    >
       <ConfettiReward show={showConfetti} />
       <div className="relative z-10 mx-auto flex max-w-6xl flex-col gap-6">
         <div className="flex flex-wrap items-start justify-end gap-2">
@@ -506,6 +545,7 @@ function Dashboard({
             </div>
           </div>
         ) : null}
+        {tab !== DASHBOARD_TAB_MISSIONS ? (
         <section className="rounded-3xl border border-white/10 bg-slate-950/55 p-4 text-slate-100 shadow-xl backdrop-blur">
           <div className="flex items-center gap-3">
             <button
@@ -542,34 +582,9 @@ function Dashboard({
               </div>
             ) : null}
           </div>
-          {showAvatarPicker ? (
-            <div className="mt-3 flex flex-col items-center gap-2 rounded-2xl border border-cyan-400/40 bg-slate-900 p-3">
-              <div className="flex flex-wrap justify-center gap-2">
-                {["😀", "😎", "🤖", "🐶", "🐱", "🦊", "🐼", "🦁"].map((emoji) => (
-                  <button
-                    key={emoji}
-                    type="button"
-                    className="text-2xl transition hover:scale-125"
-                    onClick={() => handleEmojiPick(emoji)}
-                  >
-                    {emoji}
-                  </button>
-                ))}
-              </div>
-              <label className="mt-2 block text-xs font-semibold text-cyan-100">
-                Nebo vlastní obrázek
-                <input type="file" accept="image/*" className="mt-1 block" onChange={handleAvatarChange} />
-              </label>
-              <button
-                type="button"
-                className="mt-2 text-xs text-cyan-300 underline"
-                onClick={() => setShowAvatarPicker(false)}
-              >
-                Zavřít
-              </button>
-            </div>
-          ) : null}
+          {avatarPicker}
         </section>
+        ) : null}
 
         {message ? (
           <div className="rounded-2xl border border-yellow-400/60 bg-yellow-100/80 px-4 py-3 text-sm font-semibold text-yellow-950">
@@ -588,148 +603,81 @@ function Dashboard({
         ) : null}
 
         {tab === DASHBOARD_TAB_MISSIONS ? (
-          <section className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
-            <div className="space-y-4">
-              <DayPlan
-                tasks={todayPlanTasks}
-                isParent={user?.role === "parent"}
-                currentUserId={user?.id}
-                activeTaskId={activeTaskId}
-                onComplete={handleCompleteTask}
-              />
+          <section className="mx-auto w-full max-w-2xl space-y-6">
+            {avatarPicker}
+            <DayPlan
+              tasks={planTasks}
+              title={avatar.name}
+              avatar={
+                <button
+                  type="button"
+                  onClick={() => setShowAvatarPicker((value) => !value)}
+                  aria-label="Změnit avatar"
+                  className="shrink-0 rounded-full transition hover:scale-105"
+                >
+                  <Avatar name={avatar.name} image={avatar.image} showName={false} />
+                </button>
+              }
+              level={level}
+              levelXp={currentLevelXp}
+              gold={user?.gold || 0}
+              streak={user?.current_streak || 0}
+              isParent={user?.role === "parent"}
+              currentUserId={user?.id}
+              activeTaskId={activeTaskId}
+              onComplete={handleCompleteTask}
+            />
 
-              <UpcomingPlan api={api} />
+            <UpcomingPlan api={api} />
 
-              <section className="space-y-4">
-                <div className="mt-6 flex items-center justify-between">
-                  <h2 className="text-2xl font-black text-yellow-100">Mimořádné úkoly</h2>
-                  <div className="rounded-full bg-yellow-950 px-3 py-1 text-sm font-bold text-yellow-100">
-                    {extraTasks.length}
-                  </div>
-                </div>
-
-                {extraTasks.length > 0 ? (
-                  extraTasks.map((task) => (
-                    <TaskCard
-                      key={task.id}
-                      title={task.title}
-                      description={task.description}
-                      xp={task.xp}
-                      gold={task.gold}
-                      isDaily={task.is_daily}
-                      isCompleted={task.is_completed}
-                      approved={task.approved}
-                      dueTime={task.due_time}
-                      feedback={task.feedback}
-                      requiresProof={task.requires_proof}
-                      assigneeName={task.assignee_name}
-                      readOnly={user?.role === "parent" && task.user_id != null && task.user_id !== user.id}
-                      proofSubmittedAt={task.proof_submitted_at}
-                      aiFlagged={task.ai_flagged}
-                      aiReviewNote={task.ai_review_note}
-                      busy={activeTaskId === task.id}
-                      onComplete={() => handleCompleteTask(task.id)}
-                    />
-                  ))
-                ) : (
-                  <div className="rounded-[28px] border border-dashed border-yellow-400 bg-yellow-50/70 p-8 text-center text-yellow-900/70">
-                    Žádný mimořádný úkol. Rodič ti asi připraví další.
-                  </div>
-                )}
-              </section>
-
-              {waitingApprovalTasks.length > 0 ? (
-                <div className="rounded-[28px] border border-amber-300 bg-amber-50/80 p-5 shadow-lg">
-                  <h3 className="text-lg font-black text-amber-950">Odesláno rodiči ke schválení</h3>
-                  <div className="mt-4 space-y-3">
-                    {waitingApprovalTasks.map((task) => (
+            {(challenges && challenges.length > 0) || seasonProgress ? (
+              <section className="space-y-2">
+                <h2 className="text-sm text-stone-500">🏆 Rodina a sezóna</h2>
+                {(challenges || []).map((challenge) => (
+                  <div key={challenge.id} className="rounded-2xl bg-white p-3">
+                    <div className="flex items-center justify-between gap-3 text-sm">
+                      <span className="font-semibold text-stone-900">{challenge.title}</span>
+                      <span className="shrink-0 text-xs text-stone-600">
+                        {challenge.current_progress || 0} / {challenge.target}
+                      </span>
+                    </div>
+                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-stone-200">
                       <div
-                        key={task.id}
-                        className="rounded-2xl border border-amber-200 bg-white/70 px-4 py-3"
-                      >
-                        <div className="font-bold text-amber-950">{task.title}</div>
-                        <div className="mt-1 text-sm text-amber-900/75">
-                          Rodič teď potvrzuje odměnu {task.xp} XP a {task.gold} zlata.
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ) : null}
-            </div>
-
-            <aside className="brawl-panel rounded-[32px] border-yellow-300/60 bg-gradient-to-b from-violet-800/90 to-indigo-900/95 p-5 shadow-xl">
-              {challenges && challenges.length > 0 && (
-                <div className="brawl-accent-card mt-4 rounded-2xl border-fuchsia-300/60 bg-fuchsia-900/70 px-4 py-3">
-                  <h3 className="brawl-subtitle text-lg font-black text-fuchsia-100">🏆 Výzvy rodiny</h3>
-                  <p className="mt-1 text-xs font-semibold text-fuchsia-200/90">Společná rodinná výzva – získejte skupinový bonus!</p>
-                  {challenges.map((challenge) => (
-                    <div key={challenge.id} className="mt-3 rounded-xl border-2 border-slate-900 bg-fuchsia-950/80 px-3 py-3">
-                      <div className="text-sm font-black text-fuchsia-100">{challenge.title}</div>
-                      <div className="mt-2 text-xs text-fuchsia-200/85">
-                        Cíl: {challenge.current_progress || 0} / {challenge.target} úkolů
-                      </div>
-                      <div className="mt-2 h-2 rounded-full bg-fuchsia-950 border border-slate-900">
-                        <div
-                          className="h-full rounded-full bg-gradient-to-r from-fuchsia-500 to-pink-500"
-                          style={{ width: `${Math.min(100, ((challenge.current_progress || 0) / challenge.target) * 100)}%` }}
-                        />
-                      </div>
-                      <div className="mt-2 flex flex-wrap gap-2 text-xs font-bold">
-                        <span className="rounded-full border border-slate-900 bg-fuchsia-300 px-2 py-1 text-fuchsia-950">+{challenge.bonus_xp} XP</span>
-                        {challenge.bonus_gold > 0 && (
-                          <span className="rounded-full border border-slate-900 bg-amber-300 px-2 py-1 text-amber-950">+{challenge.bonus_gold} Gold</span>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <h2 className="brawl-subtitle text-xl font-black text-yellow-100">Hotovo dnes</h2>
-              <p className="mt-1 text-sm text-yellow-200/85">
-                Přehled misí, které už byly rodičem potvrzené.
-              </p>
-              <div className="mt-4 space-y-3">
-                {completedTasks.length > 0 ? (
-                  completedTasks.map((task) => (
-                    <div key={task.id} className="rounded-2xl border-2 border-slate-900 bg-emerald-900/75 px-4 py-3">
-                      <div className="font-bold text-emerald-100">{task.title}</div>
-                      <div className="mt-1 text-sm text-emerald-200">
-                        +{task.xp} XP a +{task.gold} zlata
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <div className="rounded-2xl border border-dashed border-yellow-300/80 px-4 py-6 text-sm text-yellow-200/85">
-                    🏁 Zatím nic dokončeného. Splň první misi a objeví se tady!
-                  </div>
-                )}
-              </div>
-
-              <div className="brawl-accent-card mt-5 rounded-2xl border-cyan-300/70 bg-gradient-to-r from-cyan-800/85 to-blue-900/85 p-4">
-                <h3 className="brawl-subtitle text-lg font-black text-cyan-100">Season Pass</h3>
-                <p className="mt-1 text-xs text-cyan-200/80">XP získané v této 30denní sezóně</p>
-                {seasonProgress ? (
-                  <>
-                    <div className="mt-2 text-sm font-semibold text-cyan-100">
-                      {seasonProgress.season_label} • den {seasonProgress.season_day}/{seasonProgress.season_length_days}
-                    </div>
-                    <div className="mt-2 text-sm text-cyan-200/90">
-                      Level {seasonProgress.pass_level} • {seasonProgress.pass_level_progress_xp}/{seasonProgress.pass_level_target_xp} XP
-                    </div>
-                    <div className="mt-2">
-                      <ProgressBar
-                        value={seasonProgress.pass_level_progress_xp}
-                        max={seasonProgress.pass_level_target_xp}
+                        className="h-1.5 rounded-full bg-fuchsia-500"
+                        style={{ width: `${Math.min(100, ((challenge.current_progress || 0) / challenge.target) * 100)}%` }}
                       />
                     </div>
-                  </>
-                ) : (
-                  <div className="mt-2 text-sm text-cyan-200/85">Season Pass zatím není dostupný.</div>
-                )}
-              </div>
-            </aside>
+                    <p className="mt-1 text-xs text-stone-500">
+                      Společný bonus +{challenge.bonus_xp} XP
+                      {challenge.bonus_gold > 0 ? ` a +${challenge.bonus_gold} zlata` : ""}
+                    </p>
+                  </div>
+                ))}
+                {seasonProgress ? (
+                  <div className="rounded-2xl bg-white p-3">
+                    <div className="flex items-center justify-between gap-3 text-sm">
+                      <span className="font-semibold text-stone-900">
+                        Season Pass · level {seasonProgress.pass_level}
+                      </span>
+                      <span className="shrink-0 text-xs text-stone-600">
+                        {seasonProgress.pass_level_progress_xp}/{seasonProgress.pass_level_target_xp} XP
+                      </span>
+                    </div>
+                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-stone-200">
+                      <div
+                        className="h-1.5 rounded-full bg-cyan-600"
+                        style={{
+                          width: `${Math.min(100, (seasonProgress.pass_level_progress_xp / Math.max(1, seasonProgress.pass_level_target_xp)) * 100)}%`,
+                        }}
+                      />
+                    </div>
+                    <p className="mt-1 text-xs text-stone-500">
+                      {seasonProgress.season_label} · den {seasonProgress.season_day}/{seasonProgress.season_length_days}
+                    </p>
+                  </div>
+                ) : null}
+              </section>
+            ) : null}
           </section>
         ) : null}
 
@@ -838,7 +786,11 @@ function Dashboard({
           </div>
         ) : null}
       </div>
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-slate-950/95 px-2 pb-[env(safe-area-inset-bottom)] pt-2 backdrop-blur">
+      <nav
+      className={`fixed inset-x-0 bottom-0 z-40 border-t px-2 pb-[env(safe-area-inset-bottom)] pt-2 backdrop-blur ${
+        tab === DASHBOARD_TAB_MISSIONS ? "border-stone-300 bg-stone-100/95" : "border-white/10 bg-slate-950/95"
+      }`}
+    >
       <div className="mx-auto grid max-w-3xl grid-cols-3 gap-1">
         {DASHBOARD_TABS.map((item) => (
           <button
@@ -848,7 +800,13 @@ function Dashboard({
             aria-label={`Záložka ${item.label}`}
             aria-current={tab === item.id ? "page" : undefined}
             className={`flex min-h-[56px] flex-col items-center justify-center rounded-2xl text-xs font-bold transition ${
-              tab === item.id ? "bg-cyan-500/20 text-cyan-100" : "text-slate-400 hover:bg-slate-900"
+              tab === DASHBOARD_TAB_MISSIONS
+                ? tab === item.id
+                  ? "bg-emerald-600/15 text-emerald-900"
+                  : "text-stone-500 hover:bg-stone-200"
+                : tab === item.id
+                ? "bg-cyan-500/20 text-cyan-100"
+                : "text-slate-400 hover:bg-slate-900"
             }`}
           >
             <span className="text-xl leading-none" aria-hidden="true">

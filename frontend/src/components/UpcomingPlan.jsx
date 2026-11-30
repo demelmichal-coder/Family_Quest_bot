@@ -27,12 +27,14 @@ export default function UpcomingPlan({ api }) {
 
   return (
     <section className="space-y-3">
-      <h2 className="mt-6 text-2xl font-black text-yellow-100">Další dny</h2>
+      <h2 className="text-sm text-stone-500">
+        <span aria-hidden="true">📅</span> Další dny
+      </h2>
       <div className="grid gap-3 sm:grid-cols-2">
         {plan.map((day) => {
           const date = new Date(`${day.date}T12:00:00`);
           return (
-            <div key={day.date} className="rounded-2xl bg-stone-100 p-4 text-stone-900">
+            <div key={day.date} className="rounded-2xl bg-white p-4 text-stone-900">
               <p className="text-sm font-black">
                 {DAY_NAMES[date.getDay()]} {date.getDate()}. {date.getMonth() + 1}.
                 <span className="ml-2 text-xs font-semibold text-stone-600">

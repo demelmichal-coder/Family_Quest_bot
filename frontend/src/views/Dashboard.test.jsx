@@ -81,13 +81,11 @@ test("zobrazi denni a mimoradne ukoly oddelene", () => {
     />
   );
 
-  expect(screen.getByRole("heading", { name: /^Dnešní úkoly/ })).toBeInTheDocument();
-  expect(screen.getByRole("heading", { name: "Mimořádné úkoly" })).toBeInTheDocument();
-  expect(screen.getByText(/Level 2/)).toBeInTheDocument();
-  expect(screen.getByText("35/100 XP")).toBeInTheDocument();
-  expect(screen.getByText("12")).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "Kid" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: /Mimořádné/ })).toBeInTheDocument();
+  expect(screen.getByText("Level 2 · 35/100 XP")).toBeInTheDocument();
+  expect(screen.getByText("12 zlata")).toBeInTheDocument();
   expect(screen.getAllByText("Uklidit pokoj").length).toBeGreaterThan(0);
-  expect(screen.getByText("Precist knihu")).toBeInTheDocument();
   expect(screen.getAllByText("Uklid odpoledne").length).toBeGreaterThan(0);
   expect(screen.getByText("Hotovo")).toBeInTheDocument();
 });
@@ -110,7 +108,9 @@ test("dokonci ukol a ukaze potvrzeni", async () => {
     />
   );
 
-  await appUser.click(screen.getByRole("button", { name: "Označit jako splněné" }));
+  await appUser.click(screen.getByRole("button", { name: /Uklid odpoledne/ }));
+  expect(screen.getByText("Stul a lego")).toBeInTheDocument();
+  await appUser.click(screen.getByRole("button", { name: "Splnit" }));
 
   expect(onCompleteTask).toHaveBeenCalledWith(3);
   expect(await screen.findByText("Ukol byl odeslan rodici ke schvaleni.")).toBeInTheDocument();
@@ -176,7 +176,8 @@ test("u ukolu s dukazem umozni odeslat text dukazu a dokoncit ukol", async () =>
     />
   );
 
-  await appUser.click(screen.getByRole("button", { name: "Odeslat důkaz a splnit" }));
+  await appUser.click(screen.getByRole("button", { name: /Uklidit pokoj dukaz/ }));
+  await appUser.click(screen.getByRole("button", { name: "Vyfotit a splnit" }));
 
   expect(await screen.findByText("Důkaz splnění úkolu")).toBeInTheDocument();
   await appUser.type(screen.getByRole("textbox", { name: "Co jsi splnil/a" }), "Pokoj je uklizeny a stul je cisty.");

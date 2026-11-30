@@ -5,10 +5,11 @@ import { describe, expect, it, vi } from "vitest";
 import DayPlan, { dayPartOf } from "./DayPlan";
 
 const tasks = [
-  { id: 1, title: "Ranní rutina (samostatnost)", xp: 15, is_completed: true, approved: true },
-  { id: 2, title: "Domácí práce: Kuchyně", xp: 20, is_completed: false, approved: false, requires_proof: true, description: "Nádobí do myčky" },
-  { id: 3, title: "Domácí práce: Odpadky", xp: 20, is_completed: false, approved: false, requires_proof: true, due_time: "18:00" },
-  { id: 4, title: "Večerní rutina", xp: 10, is_completed: true, approved: false },
+  { id: 1, title: "Ranní rutina (samostatnost)", xp: 15, parent_task_id: 1, is_completed: true, approved: true },
+  { id: 2, title: "Domácí práce: Kuchyně", xp: 20, parent_task_id: 2, is_completed: false, approved: false, requires_proof: true, description: "Nádobí do myčky" },
+  { id: 3, title: "Domácí práce: Odpadky", xp: 20, parent_task_id: 3, is_completed: false, approved: false, requires_proof: true, due_time: "18:00" },
+  { id: 4, title: "Večerní rutina", xp: 10, parent_task_id: 4, is_completed: true, approved: false },
+  { id: 5, title: "Přečíst knihu", xp: 12, is_completed: false, approved: false },
 ];
 
 describe("DayPlan", () => {
@@ -17,25 +18,36 @@ describe("DayPlan", () => {
     expect(dayPartOf(tasks[1])).toBe("day");
     expect(dayPartOf(tasks[2])).toBe("evening");
     expect(dayPartOf(tasks[3])).toBe("evening");
+    expect(dayPartOf(tasks[4])).toBe("extra");
   });
 
-  it("ukáže postup, fotku a splní úkol", async () => {
+  it("ukáže postup a po rozkliknutí detail s tlačítkem", async () => {
     const onComplete = vi.fn();
-    render(<DayPlan tasks={tasks} date={new Date(2026, 11, 3)} onComplete={onComplete} />);
+    render(
+      <DayPlan tasks={tasks} title="Adam" level={4} levelXp={40} gold={120} streak={5} date={new Date(2026, 11, 3)} onComplete={onComplete} />
+    );
 
-    expect(screen.getByRole("heading", { name: "Dnešní úkoly" })).toBeInTheDocument();
-    expect(screen.getByText(/čtvrtek 3\. prosince · pracovní den/)).toBeInTheDocument();
-    expect(screen.getByText("2 z 4 hotovo")).toBeInTheDocument();
-    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "2");
+    expect(screen.getByRole("heading", { name: "Adam" })).toBeInTheDocument();
+    expect(screen.getByText(/Čtvrtek 3\. prosince · pracovní den/)).toBeInTheDocument();
+    expect(screen.getByText("2 ze 5 hotovo")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "Splněné úkoly dne" })).toHaveAttribute("aria-valuenow", "2");
+    expect(screen.getByText("Level 4 · 40/100 XP")).toBeInTheDocument();
+    expect(screen.getByText("🔥 5 dní · 120 zlata")).toBeInTheDocument();
     expect(screen.getByText("Čeká na schválení")).toBeInTheDocument();
-    expect(screen.getByText("Nádobí do myčky")).toBeInTheDocument();
-    expect(screen.getByText(/📷 s fotkou · 18:00/)).toBeInTheDocument();
+    expect(screen.getByText(/📷 s fotkou · v 18:00/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Mimořádné/ })).toBeInTheDocument();
 
-    await userEvent.click(screen.getAllByRole("button", { name: "Vyfotit a splnit" })[0]);
+    // Detail je zavřený, dokud ho dítě nerozklikne.
+    expect(screen.queryByText("Nádobí do myčky")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Vyfotit a splnit" })).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: /Domácí práce: Kuchyně/ }));
+    expect(screen.getByText("Nádobí do myčky")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Vyfotit a splnit" }));
     expect(onComplete).toHaveBeenCalledWith(2);
   });
 
-  it("rodič nemá tlačítko u úkolů dětí", () => {
+  it("rodič nemá tlačítko ke splnění u úkolů dětí", async () => {
     render(
       <DayPlan
         tasks={[{ ...tasks[1], user_id: 9, assignee_name: "Filip" }]}
@@ -45,7 +57,9 @@ describe("DayPlan", () => {
       />
     );
     expect(screen.getByText("Filip")).toBeInTheDocument();
-    expect(screen.queryByRole("button")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: /Kuchyně/ }));
+    expect(screen.getByText("Nádobí do myčky")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /splnit/i })).toBeNull();
   });
 
   it("bez úkolů ukáže volno", () => {
