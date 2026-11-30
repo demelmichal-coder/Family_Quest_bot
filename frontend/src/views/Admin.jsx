@@ -12,6 +12,7 @@ import RecurringTasksPanel from "../components/RecurringTasksPanel";
 import { buildIcs, downloadTextFile } from "../utils/calendar";
 import WeeklyOverview from "../components/WeeklyOverview";
 import WishInbox from "../components/WishInbox";
+import ParentToday from "../components/ParentToday";
 
 const AI_STYLE_STORAGE_KEY = "familyquest.aiRewriteStyle";
 
@@ -103,7 +104,7 @@ function getPlanningWeek(dateKey) {
 
 
 const ADMIN_TABS = [
-  { id: "overview", label: "Přehled", icon: "📊" },
+  { id: "overview", label: "Dnes", icon: "📥" },
   { id: "tasks", label: "Úkoly", icon: "🎯" },
   { id: "rewards", label: "Odměny", icon: "🎁" },
   { id: "family", label: "Rodina", icon: "🛡️" },
@@ -190,6 +191,7 @@ function Admin({
   const { api } = useUser();
   const loadUsersRequestIdRef = useRef(0);
   const [adminTab, setAdminTab] = useState("overview");
+  const [wishCount, setWishCount] = useState(0);
   const [users, setUsers] = useState([]);
   const [family, setFamily] = useState(null);
   const [taskForm, setTaskForm] = useState(initialTaskForm);
@@ -1149,55 +1151,6 @@ function Admin({
   return (
     <div className="min-h-screen bg-slate-950 px-4 pb-28 pt-4 text-slate-100">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-        {adminTab === "overview" && (
-        <section className="rounded-3xl border border-cyan-500/30 bg-gradient-to-br from-slate-900 via-slate-900 to-cyan-950 p-6 shadow-2xl">
-          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-            <div>
-              <div className="text-sm uppercase tracking-[0.35em] text-cyan-300">
-                Administrace rodiny
-              </div>
-              <h1 className="mt-2 text-3xl font-black text-white">Správa úkolů a odměn</h1>
-              <p className="mt-2 max-w-2xl text-sm text-slate-300">
-                Vytvářej mise pro děti, spravuj odměny a schvaluj mimořádné úkoly.
-              </p>
-              {family ? (
-                <div className="mt-4 inline-flex rounded-2xl border border-cyan-400/30 bg-cyan-400/10 px-4 py-2 text-sm font-semibold text-cyan-100">
-                  Rodina {family.name} | kód {family.invite_code}
-                </div>
-              ) : null}
-            </div>
-            <button
-              type="button"
-              onClick={handleResetDaily}
-              className="rounded-2xl border border-cyan-400/50 bg-cyan-400/10 px-4 py-3 text-sm font-semibold text-cyan-100 transition hover:bg-cyan-400/20"
-            >
-              Reset denních úkolů
-            </button>
-          </div>
-          <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-              <div className="text-xs uppercase tracking-[0.2em] text-slate-400">Děti</div>
-              <div className="mt-2 text-3xl font-bold text-white">{players.length}</div>
-            </div>
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-              <div className="text-xs uppercase tracking-[0.2em] text-slate-400">Aktivní úkoly</div>
-              <div className="mt-2 text-3xl font-bold text-white">{tasks.length}</div>
-            </div>
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-              <div className="text-xs uppercase tracking-[0.2em] text-slate-400">Ke schválení</div>
-              <div className="mt-2 text-3xl font-bold text-white">
-                {tasks.filter((task) => !task.is_daily && !task.approved).length}
-              </div>
-            </div>
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-              <div className="text-xs uppercase tracking-[0.2em] text-slate-400">Odměny</div>
-              <div className="mt-2 text-3xl font-bold text-white">{rewards.length}</div>
-            </div>
-          </div>
-        </section>
-        )}
-
-
         {error ? (
           <div className="rounded-2xl border border-rose-400/40 bg-rose-400/10 px-4 py-3 text-sm text-rose-100">
             {error}
@@ -1211,12 +1164,24 @@ function Admin({
 
         {adminTab === "overview" ? (
           <>
-            <FamilyGoalCard isParent />
-            <WeeklyOverview />
-          </>
-        ) : null}
-
-        {adminTab === "overview" && engagementSummary ? (
+            <ParentToday
+              parentName={user?.username}
+              players={players}
+              tasks={tasks}
+              pendingTasks={pendingApprovalTasks}
+              busyTaskId={busyTaskId}
+              wishCount={wishCount}
+              wishes={<WishInbox compact onChanged={onDataChanged} onCount={setWishCount} />}
+              onApprove={handleApprove}
+              onApproveAll={() => handleApproveAll(pendingApprovalTasks)}
+              onOpenTasks={() => setAdminTab("tasks")}
+            />
+            <details className="rounded-3xl border border-slate-800 bg-slate-900/60 p-4">
+              <summary className="cursor-pointer text-sm font-black text-slate-300">Týden, cíle a statistiky</summary>
+              <div className="mt-4 space-y-6">
+                <FamilyGoalCard isParent />
+                <WeeklyOverview />
+        {engagementSummary ? (
           <section className="rounded-3xl border border-cyan-500/30 bg-gradient-to-br from-cyan-950/60 to-slate-900 p-5 shadow-xl">
             <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
               <div>
@@ -1285,6 +1250,24 @@ function Admin({
               </div>
             ) : null}
           </section>
+        ) : null}
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 p-4">
+                  {family ? (
+                    <div className="text-sm font-semibold text-slate-300">
+                      Rodina {family.name} | kód {family.invite_code}
+                    </div>
+                  ) : <span />}
+                  <button
+                    type="button"
+                    onClick={handleResetDaily}
+                    className="rounded-2xl border border-cyan-400/50 bg-cyan-400/10 px-4 py-2 text-sm font-semibold text-cyan-100 transition hover:bg-cyan-400/20"
+                  >
+                    Reset denních úkolů
+                  </button>
+                </div>
+              </div>
+            </details>
+          </>
         ) : null}
 
         <div className="grid gap-6 xl:grid-cols-[420px_minmax(0,1fr)]">
@@ -1815,8 +1798,7 @@ function Admin({
             </section>
               )}
 
-            {adminTab === "rewards" && <WishInbox onChanged={onDataChanged} />}
-
+            
             {adminTab === "rewards" && (
             <section id="reward-create" className="scroll-mt-6 rounded-3xl border border-slate-800 bg-slate-900 p-5 shadow-xl">
               <div className="mb-4">

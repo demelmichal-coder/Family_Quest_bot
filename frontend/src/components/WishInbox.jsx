@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useUser } from "../context/UserContext";
 import { getErrorMessage } from "../utils/errors";
 
-export default function WishInbox({ onChanged }) {
+export default function WishInbox({ onChanged, onCount, compact = false }) {
   const { api } = useUser();
   const [wishes, setWishes] = useState([]);
   const [costs, setCosts] = useState({});
@@ -16,9 +16,12 @@ export default function WishInbox({ onChanged }) {
       const data = await api("/wishes/");
       const pending = Array.isArray(data) ? data.filter((wish) => wish.status === "pending") : [];
       setWishes(pending);
+      onCount?.(pending.length);
     } catch {
       setWishes([]);
+      onCount?.(0);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [api]);
 
   useEffect(() => {
@@ -47,6 +50,8 @@ export default function WishInbox({ onChanged }) {
       setBusyId(null);
     }
   }
+
+  if (compact && wishes.length === 0 && !message && !error) return null;
 
   return (
     <section id="wish-inbox" className="rounded-3xl border border-fuchsia-500/30 bg-slate-900 p-5 shadow-xl" aria-label="Přání dětí">
