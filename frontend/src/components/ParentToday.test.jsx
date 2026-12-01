@@ -52,4 +52,25 @@ describe("ParentToday", () => {
     );
     expect(screen.getByText(/nic na tebe nečeká/)).toBeInTheDocument();
   });
+
+  it("vrátí úkol dítěti s důvodem", async () => {
+    const onReturn = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ParentToday
+        parentName="Michal"
+        players={players}
+        tasks={tasks}
+        pendingTasks={[tasks[0]]}
+        onApprove={vi.fn()}
+        onReturn={onReturn}
+        onApproveAll={vi.fn()}
+        onOpenTasks={vi.fn()}
+        today={today}
+      />
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Vrátit" }));
+    await userEvent.type(screen.getByRole("textbox", { name: /Proč vracíš/ }), "Chybí fotka");
+    await userEvent.click(screen.getByRole("button", { name: "Vrátit dítěti" }));
+    expect(onReturn).toHaveBeenCalledWith(1, "Chybí fotka");
+  });
 });

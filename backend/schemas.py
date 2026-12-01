@@ -196,6 +196,19 @@ class BuyRewardResponse(BaseModel):
     purchase: RewardPurchaseRead
 
 
+class ChestStatusRead(BaseModel):
+    total: int
+    done: int
+    available: bool
+    opened: bool
+
+
+class OpenChestResponse(BaseModel):
+    detail: str
+    gold: int
+    user: UserRead
+
+
 class SeasonProgressRead(BaseModel):
     season_label: str
     season_day: int
@@ -280,6 +293,10 @@ class TaskFeedbackWrite(BaseModel):
 class TaskProofSubmit(BaseModel):
     proof_text: str
     proof_media_url: Optional[str] = None
+
+
+class TaskReturn(BaseModel):
+    reason: Optional[str] = Field(default=None, max_length=300)
 
 
 class TaskProofReview(BaseModel):

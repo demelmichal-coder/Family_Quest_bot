@@ -63,7 +63,7 @@ function StatusIcon({ status }) {
       </span>
     );
   }
-  return <span aria-hidden="true" className="h-7 w-7 shrink-0 rounded-full border-2 border-stone-400" />;
+  return <span aria-hidden="true" className="block h-7 w-7 shrink-0 rounded-full border-2 border-stone-400" />;
 }
 
 function PlanRow({ task, readOnly, busy, expanded, onToggle, onComplete }) {
@@ -72,9 +72,11 @@ function PlanRow({ task, readOnly, busy, expanded, onToggle, onComplete }) {
   const needsPhoto = task.requires_proof && !task.proof_submitted_at;
   const panelId = `task-detail-${task.id}`;
   const canComplete = !finished && !readOnly;
+  const returned = status === "open" && String(task.feedback || "").startsWith("Vráceno");
 
   const meta = [
     status === "done" ? "Hotovo" : status === "waiting" ? "Čeká na schválení" : null,
+    returned ? "↩ Vráceno k opravě" : null,
     status === "open" && task.requires_proof ? "📷 s fotkou" : null,
     status === "open" && task.due_time ? `v ${task.due_time}` : null,
   ].filter(Boolean);
@@ -82,7 +84,11 @@ function PlanRow({ task, readOnly, busy, expanded, onToggle, onComplete }) {
   return (
     <li
       className={`rounded-2xl bg-white ${
-        !finished && task.requires_proof ? "border-2 border-amber-400" : "border-2 border-transparent"
+        returned
+          ? "border-2 border-rose-400"
+          : !finished && task.requires_proof
+          ? "border-2 border-amber-400"
+          : "border-2 border-transparent"
       }`}
     >
       <div className="flex items-center">
@@ -118,7 +124,9 @@ function PlanRow({ task, readOnly, busy, expanded, onToggle, onComplete }) {
             <span className={`font-semibold ${finished ? "text-stone-500" : "text-stone-900"}`}>{task.title}</span>
           </span>
           {meta.length > 0 ? (
-            <span className="mt-0.5 block text-xs text-amber-800">{meta.join(" · ")}</span>
+            <span className={`mt-0.5 block text-xs ${returned ? "font-semibold text-rose-700" : "text-amber-800"}`}>
+              {meta.join(" · ")}
+            </span>
           ) : null}
         </span>
         <span className={`shrink-0 text-sm font-semibold ${finished ? "text-stone-400" : "text-stone-700"}`}>
@@ -142,7 +150,7 @@ function PlanRow({ task, readOnly, busy, expanded, onToggle, onComplete }) {
             {task.requires_proof ? " · důkaz fotkou" : ""}
           </p>
           {task.feedback ? (
-            <p className="mt-2 rounded-lg bg-emerald-100 px-2 py-1 text-xs text-emerald-900">💬 {task.feedback}</p>
+            <p className={`mt-2 rounded-lg px-2 py-1 text-xs ${returned ? "bg-rose-100 text-rose-900" : "bg-emerald-100 text-emerald-900"}`}>{returned ? "↩" : "💬"} {task.feedback}</p>
           ) : null}
           {task.ai_review_note ? <p className="mt-2 text-xs text-stone-600">{task.ai_review_note}</p> : null}
           {!finished && !readOnly ? (

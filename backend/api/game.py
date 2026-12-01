@@ -2,6 +2,7 @@
 
 import asyncio
 import os
+import random
 import unicodedata
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -20,6 +21,8 @@ from push_notify import send_push_to_user_by_id
 from schemas import (
     AchievementRead,
     BuyRewardResponse,
+    ChestStatusRead,
+    OpenChestResponse,
     ChildDailyActivity,
     ChildWeeklyStats,
     EngagementChildRead,
@@ -34,6 +37,7 @@ from schemas import (
     SeasonProgressRead,
     TaskProofReview,
     TaskProofSubmit,
+    TaskReturn,
     TaskRead,
 )
 
@@ -43,6 +47,11 @@ def _strip_html(text: str) -> str:
 
 router = APIRouter(prefix="/game", tags=["game"])
 APP_TIMEZONE = ZoneInfo("Europe/Prague")
+
+# Denni truhla: znacka v RewardPurchase (cost 0) hlida, ze se otevre jen jednou za den.
+CHEST_MARKER = "__denni_truhla__"
+CHEST_MIN_GOLD = 5
+CHEST_MAX_GOLD = 20
 
 STREAK_BONUSES = {3: 10, 7: 25, 14: 50, 30: 100}
 PARENT_CHAT_ID = os.getenv("PARENT_CHAT_ID", "").strip()
@@ -268,6 +277,52 @@ def approve_task(
         send_push_to_user_by_id, user.id, "Úkol schválen!", _strip_html(child_message), "/"
     )
     return {"detail": detail}
+
+
+@router.post("/return-task/{task_id}", summary="Vratit splneny ukol diteti k oprave", response_model=MessageResponse)
+def return_task(
+    background_tasks: BackgroundTasks,
+    task_id: int,
+    body: TaskReturn | None = None,
+    db: Session = Depends(get_db),
+    current_user=Depends(require_role(ROLE_PARENT)),
+):
+    task = db.query(Task).filter(Task.id == task_id).first()
+    if not task:
+        raise HTTPException(status_code=404, detail="Úkol nenalezen.")
+    if task.recurrence and task.parent_task_id is None:
+        raise HTTPException(status_code=400, detail="Šablonu opakujícího se úkolu nelze vrátit.")
+    if task.approved:
+        raise HTTPException(status_code=400, detail="Schválený úkol už nelze vrátit.")
+    if not task.is_completed:
+        raise HTTPException(status_code=400, detail="Úkol ještě nebyl dítětem označen jako splněný.")
+
+    user = db.query(User).filter(User.id == task.user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="Uživatel úkolu nenalezen.")
+    if user.family_id != current_user.family_id:
+        raise HTTPException(status_code=403, detail="Nelze vrátit úkol mimo vlastní rodinu.")
+
+    reason = ((body.reason if body else None) or "").strip()
+    now = datetime.now(timezone.utc)
+    task.is_completed = False
+    task.completed_at = None
+    task.approval_requested_at = None
+    task.proof_submitted_at = None
+    task.proof_text = None
+    task.proof_media_url = None
+    task.ai_review_score = None
+    task.ai_review_note = None
+    task.ai_flagged = False
+    task.feedback = f"Vráceno: {reason}" if reason else "Vráceno k opravě."
+    task.feedback_at = now
+    db.commit()
+
+    push_body = f"{task.title}: {reason}" if reason else f"{task.title} – oprav ho a splň znovu."
+    child_message = f"↩️ Rodič vrátil úkol <b>{task.title}</b> k opravě." + (f" Důvod: {reason}" if reason else "")
+    background_tasks.add_task(asyncio.run, send_telegram_message(user.telegram_id, child_message))
+    background_tasks.add_task(send_push_to_user_by_id, user.id, "Úkol vrácen", push_body, "/")
+    return {"detail": "Úkol vrácen dítěti k opravě."}
 
 
 @router.post("/submit-proof/{task_id}", summary="Odeslat dukaz splneni ukolu", response_model=TaskRead)
@@ -525,16 +580,84 @@ def purchase_history(
             ]
             return (
                 db.query(RewardPurchase)
-                .filter(RewardPurchase.user_id.in_(family_user_ids))
+                .filter(RewardPurchase.user_id.in_(family_user_ids), RewardPurchase.reward_name != CHEST_MARKER)
                 .order_by(RewardPurchase.purchased_at.desc())
                 .all()
             )
     return (
         db.query(RewardPurchase)
-        .filter(RewardPurchase.user_id == current_user.id)
+        .filter(RewardPurchase.user_id == current_user.id, RewardPurchase.reward_name != CHEST_MARKER)
         .order_by(RewardPurchase.purchased_at.desc())
         .all()
     )
+
+
+def _today_routine_state(db: Session, user_id: int) -> tuple[int, int]:
+    """Vraci (pocet dnesnich rutin, pocet splnenych) pro dite."""
+    today_local = datetime.now(timezone.utc).astimezone(APP_TIMEZONE).date()
+    rows = (
+        db.query(Task)
+        .filter(Task.user_id == user_id, Task.parent_task_id.isnot(None), Task.due_date == today_local)
+        .all()
+    )
+    return len(rows), sum(1 for task in rows if task.is_completed)
+
+
+def _chest_opened_today(db: Session, user_id: int) -> bool:
+    today_local = datetime.now(timezone.utc).astimezone(APP_TIMEZONE).date()
+    marks = (
+        db.query(RewardPurchase)
+        .filter(RewardPurchase.user_id == user_id, RewardPurchase.reward_name == CHEST_MARKER)
+        .order_by(RewardPurchase.purchased_at.desc())
+        .limit(3)
+        .all()
+    )
+    for mark in marks:
+        stamp = mark.purchased_at
+        if stamp is None:
+            continue
+        if stamp.tzinfo is None:
+            stamp = stamp.replace(tzinfo=timezone.utc)
+        if stamp.astimezone(APP_TIMEZONE).date() == today_local:
+            return True
+    return False
+
+
+@router.get("/chest-status", summary="Stav denni truhly", response_model=ChestStatusRead)
+def chest_status(
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    total, done = _today_routine_state(db, current_user.id)
+    opened = _chest_opened_today(db, current_user.id)
+    return {
+        "total": total,
+        "done": done,
+        "available": total > 0 and done >= total and not opened,
+        "opened": opened,
+    }
+
+
+@router.post("/open-chest", summary="Otevrit denni truhlu", response_model=OpenChestResponse)
+def open_chest(
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    db_user = db.query(User).filter(User.id == current_user.id).first()
+    if not db_user:
+        raise HTTPException(status_code=404, detail="Aktuální uživatel nenalezen.")
+    total, done = _today_routine_state(db, db_user.id)
+    if total == 0 or done < total:
+        raise HTTPException(status_code=400, detail="Truhla se otevře, až splníš všechny dnešní úkoly.")
+    if _chest_opened_today(db, db_user.id):
+        raise HTTPException(status_code=400, detail="Dnešní truhlu už jsi otevřel/a.")
+
+    gold = random.randint(CHEST_MIN_GOLD, CHEST_MAX_GOLD)
+    db_user.gold += gold
+    db.add(RewardPurchase(reward_name=CHEST_MARKER, cost=0, user_id=db_user.id))
+    db.commit()
+    db.refresh(db_user)
+    return {"detail": f"V truhle bylo {gold} zlata!", "gold": gold, "user": db_user}
 
 
 @router.get("/leaderboard", summary="Zebricek clenov rodiny podle XP", response_model=list[LeaderboardEntry])
@@ -983,6 +1106,7 @@ def engagement_summary(
         db.query(func.count(RewardPurchase.id))
         .filter(
             RewardPurchase.user_id.in_(child_ids),
+            RewardPurchase.reward_name != CHEST_MARKER,
             RewardPurchase.purchased_at >= period_start,
             RewardPurchase.purchased_at <= period_end,
         )

@@ -750,6 +750,54 @@ def test_parent_cannot_approve_before_child_completion():
     assert "označen" in r.json()["detail"].lower() or "splněný" in r.json()["detail"].lower()
 
 
+def test_parent_can_return_completed_task_with_reason():
+    family_id = seed_family()
+    player_id = seed_user("player-1", "child", "Kid", family_id=family_id)
+    seed_user("admin-1", "parent", "Parent", family_id=family_id)
+    task_id = seed_task(player_id, "Extra reading", is_daily=False, approved=False)
+    assert client.post(f"/game/complete-task/{task_id}", headers={"X-Telegram-Id": "player-1"}).status_code == 200
+
+    r = client.post(
+        f"/game/return-task/{task_id}",
+        json={"reason": "Chybí fotka"},
+        headers={"X-Telegram-Id": "admin-1"},
+    )
+
+    assert r.status_code == 200
+    tasks = client.get("/tasks/", headers={"X-Telegram-Id": "player-1"}).json()
+    task = next(item for item in tasks if item["id"] == task_id)
+    assert task["is_completed"] is False
+    assert task["approved"] is False
+    assert task["proof_text"] is None
+    assert task["feedback"] == "Vráceno: Chybí fotka"
+
+
+def test_child_cannot_return_task():
+    family_id = seed_family()
+    player_id = seed_user("player-1", "child", "Kid", family_id=family_id)
+    task_id = seed_task(player_id, "Extra reading", is_daily=False, approved=False)
+    client.post(f"/game/complete-task/{task_id}", headers={"X-Telegram-Id": "player-1"})
+
+    r = client.post(f"/game/return-task/{task_id}", headers={"X-Telegram-Id": "player-1"})
+
+    assert r.status_code == 403
+
+
+def test_cannot_return_unfinished_or_approved_task():
+    family_id = seed_family()
+    player_id = seed_user("player-1", "child", "Kid", family_id=family_id)
+    seed_user("admin-1", "parent", "Parent", family_id=family_id)
+    task_id = seed_task(player_id, "Extra reading", is_daily=False, approved=False)
+
+    r = client.post(f"/game/return-task/{task_id}", headers={"X-Telegram-Id": "admin-1"})
+    assert r.status_code == 400
+
+    client.post(f"/game/complete-task/{task_id}", headers={"X-Telegram-Id": "player-1"})
+    client.post(f"/game/approve-task/{task_id}", headers={"X-Telegram-Id": "admin-1"})
+    r = client.post(f"/game/return-task/{task_id}", headers={"X-Telegram-Id": "admin-1"})
+    assert r.status_code == 400
+
+
 def test_player_can_buy_reward_and_get_purchase_history():
     family_id = seed_family()
     seed_user("player-1", "child", "Kid", gold=20, family_id=family_id)
@@ -891,3 +939,68 @@ def test_family_stats_aggregates_family_data():
     assert payload["completed_tasks"] == 2
     assert payload["daily_tasks"] == 1
     assert payload["rewards"] == 1
+
+
+def _seed_routine(user_id: int, title: str, done: bool):
+    from datetime import datetime, timezone
+    from zoneinfo import ZoneInfo
+
+    db = SessionLocal()
+    try:
+        template = Task(title=f"{title} sablona", user_id=user_id, recurrence="daily", is_daily=True)
+        db.add(template)
+        db.commit()
+        today = datetime.now(timezone.utc).astimezone(ZoneInfo("Europe/Prague")).date()
+        task = Task(
+            title=title,
+            user_id=user_id,
+            is_daily=True,
+            parent_task_id=template.id,
+            due_date=today,
+            is_completed=done,
+        )
+        db.add(task)
+        db.commit()
+    finally:
+        db.close()
+
+
+def test_chest_opens_once_after_all_routines_done(monkeypatch):
+    import api.game as game_module
+
+    monkeypatch.setattr(game_module.random, "randint", lambda a, b: 12)
+    family_id = seed_family()
+    kid_id = seed_user("kid-1", "child", "Kid", gold=10, family_id=family_id)
+    _seed_routine(kid_id, "Postel", True)
+    _seed_routine(kid_id, "Zuby", False)
+    headers = {"X-Telegram-Id": "kid-1"}
+
+    status = client.get("/game/chest-status", headers=headers).json()
+    assert status["available"] is False and status["done"] == 1 and status["total"] == 2
+    assert client.post("/game/open-chest", headers=headers).status_code == 400
+
+    db = SessionLocal()
+    try:
+        db.query(Task).filter(Task.title == "Zuby").update({"is_completed": True})
+        db.commit()
+    finally:
+        db.close()
+
+    assert client.get("/game/chest-status", headers=headers).json()["available"] is True
+    r = client.post("/game/open-chest", headers=headers)
+    assert r.status_code == 200
+    assert r.json()["gold"] == 12
+    assert r.json()["user"]["gold"] == 22
+
+    assert client.get("/game/chest-status", headers=headers).json()["opened"] is True
+    assert client.post("/game/open-chest", headers=headers).status_code == 400
+    # znacka truhly se nesmi objevit v historii nakupu
+    assert client.get("/game/purchase-history", headers=headers).json() == []
+
+
+def test_chest_not_available_without_routines():
+    family_id = seed_family()
+    seed_user("kid-1", "child", "Kid", family_id=family_id)
+    headers = {"X-Telegram-Id": "kid-1"}
+    assert client.get("/game/chest-status", headers=headers).json()["available"] is False
+    assert client.post("/game/open-chest", headers=headers).status_code == 400

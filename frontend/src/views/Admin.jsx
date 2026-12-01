@@ -13,6 +13,7 @@ import { buildIcs, downloadTextFile } from "../utils/calendar";
 import WeeklyOverview from "../components/WeeklyOverview";
 import WishInbox from "../components/WishInbox";
 import ParentToday from "../components/ParentToday";
+import ReturnReasonForm from "../components/ReturnReasonForm";
 
 const AI_STYLE_STORAGE_KEY = "familyquest.aiRewriteStyle";
 
@@ -207,6 +208,7 @@ function Admin({
   const loadUsersRequestIdRef = useRef(0);
   const [adminTab, setAdminTab] = useState("overview");
   const [wishCount, setWishCount] = useState(0);
+  const [returningTaskId, setReturningTaskId] = useState(null);
   const [users, setUsers] = useState([]);
   const [family, setFamily] = useState(null);
   const [taskForm, setTaskForm] = useState(initialTaskForm);
@@ -1073,6 +1075,26 @@ function Admin({
     }
   }
 
+  async function handleReturn(taskId, reason) {
+    setBusyTaskId(taskId);
+    setError("");
+    setMessage("");
+
+    try {
+      const response = await api(`/game/return-task/${taskId}`, {
+        method: "POST",
+        body: { reason: reason || null },
+      });
+      setMessage(response?.detail || "Úkol vrácen dítěti k opravě.");
+      setReturningTaskId(null);
+      await onDataChanged();
+    } catch (returnError) {
+      setError(getErrorMessage(returnError, "Úkol se nepodařilo vrátit."));
+    } finally {
+      setBusyTaskId(null);
+    }
+  }
+
   async function handleResetDaily() {
     setError("");
     setMessage("");
@@ -1168,12 +1190,12 @@ function Admin({
     <div className="min-h-screen bg-stone-100 px-4 pb-28 pt-4 text-stone-800">
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
         {error ? (
-          <div className="rounded-2xl border border-rose-400/40 bg-rose-400/10 px-4 py-3 text-sm text-rose-900">
+          <div role="alert" className="sticky top-2 z-[60] rounded-2xl border border-rose-300 bg-rose-100 px-4 py-3 text-sm font-semibold text-rose-900 shadow-md">
             {error}
           </div>
         ) : null}
         {message ? (
-          <div className="rounded-2xl border border-emerald-400/40 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-900">
+          <div role="status" className="sticky top-2 z-[60] rounded-2xl border border-emerald-300 bg-emerald-100 px-4 py-3 text-sm font-semibold text-emerald-900 shadow-md">
             {message}
           </div>
         ) : null}
@@ -1189,6 +1211,7 @@ function Admin({
               wishCount={wishCount}
               wishes={<WishInbox compact onChanged={onDataChanged} onCount={setWishCount} />}
               onApprove={handleApprove}
+              onReturn={handleReturn}
               onApproveAll={() => handleApproveAll(pendingApprovalTasks)}
               onOpenTasks={() => setAdminTab("tasks")}
             />
@@ -1529,9 +1552,16 @@ function Admin({
                 onClick={editingTaskId ? handleCancelTaskEdit : handleCloseNewTask}
                 className="fixed inset-0 z-[45] bg-stone-100 md:hidden"
               />
-              <form className="space-y-4 max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-50 max-md:max-h-[85vh] max-md:overflow-y-auto max-md:rounded-t-3xl max-md:border-t max-md:border-emerald-400/40 max-md:bg-white max-md:p-5 max-md:shadow-2xl" onSubmit={handleCreateTask}>
-                <div className="sticky top-0 z-10 -mx-5 -mt-5 mb-1 flex items-center justify-between border-b border-stone-300 bg-white px-5 py-3 md:hidden">
-                  <span className="text-base font-bold text-stone-900">{editingTaskId ? "Úprava úkolu" : "Přidání úkolu"}</span>
+              <form className="space-y-4 max-md:fixed max-md:inset-0 max-md:z-50 max-md:overflow-y-auto max-md:bg-white max-md:px-5 max-md:pb-24 max-md:pt-0" onSubmit={handleCreateTask}>
+                <div className="sticky top-0 z-10 -mx-5 mb-1 flex items-center justify-between border-b border-stone-200 bg-white px-5 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] md:hidden">
+                  <span className="text-base font-black text-stone-900">{editingTaskId ? "Úprava úkolu" : "Přidání úkolu"}</span>
+                  <button
+                    type="button"
+                    onClick={editingTaskId ? handleCancelTaskEdit : handleCloseNewTask}
+                    className="rounded-full bg-stone-100 px-3 py-1.5 text-sm font-bold text-stone-700"
+                  >
+                    Zavřít
+                  </button>
                 </div>
                 <label className="block">
                   <span className="mb-2 block text-sm font-medium text-stone-800">Název</span>
@@ -2095,6 +2125,17 @@ function Admin({
                               {busyTaskId === task.id ? "Schvaluji..." : "Schválit"}
                             </button>
                           ) : null}
+                          {needsApproval ? (
+                            <button
+                              type="button"
+                              onClick={() => setReturningTaskId((current) => (current === task.id ? null : task.id))}
+                              aria-expanded={returningTaskId === task.id}
+                              disabled={busyTaskId === task.id}
+                              className="shrink-0 rounded-xl bg-rose-100 px-3 py-1.5 text-sm font-bold text-rose-800 transition hover:bg-rose-200 disabled:opacity-60"
+                            >
+                              Vrátit
+                            </button>
+                          ) : null}
                           <button
                             type="button"
                             onClick={() => handleDeleteTask(task.id)}
@@ -2104,6 +2145,16 @@ function Admin({
                             {busyTaskId === task.id ? "Pracuji..." : "Smazat"}
                           </button>
                         </div>
+                        {returningTaskId === task.id ? (
+                          <div className="px-3 pb-3">
+                            <ReturnReasonForm
+                              taskTitle={task.title}
+                              busy={busyTaskId === task.id}
+                              onCancel={() => setReturningTaskId(null)}
+                              onSubmit={(reason) => handleReturn(task.id, reason)}
+                            />
+                          </div>
+                        ) : null}
                         {task.proof_text || task.proof_media_url || task.ai_review_note ? (
                           <div className="space-y-2 border-t border-stone-200 px-3 pb-3 pt-2">
                             {task.proof_text ? (

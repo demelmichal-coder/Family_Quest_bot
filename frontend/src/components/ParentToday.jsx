@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useState } from "react";
+import ReturnReasonForm from "./ReturnReasonForm";
 
 function greeting(hour) {
   if (hour < 10) return "Dobré ráno";
@@ -35,7 +36,8 @@ export function childProgress(tasks, childId, today = new Date()) {
   return { total: mine.length, done: mine.filter((task) => task.is_completed).length };
 }
 
-function ApprovalRow({ task, childName, busy, onApprove, onOpen }) {
+function ApprovalRow({ task, childName, busy, onApprove, onReturn, onOpen }) {
+  const [returning, setReturning] = useState(false);
   const hasPhoto = Boolean(task.proof_media_url) && String(task.proof_media_url).startsWith("data:image");
   return (
     <li className="rounded-2xl border-2 border-amber-400 bg-white p-3">
@@ -72,6 +74,17 @@ function ApprovalRow({ task, childName, busy, onApprove, onOpen }) {
         >
           {busy ? "Schvaluji..." : "Schválit"}
         </button>
+        {onReturn ? (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => setReturning((open) => !open)}
+            aria-expanded={returning}
+            className="flex-1 rounded-xl bg-rose-100 px-3 py-2 text-sm font-bold text-rose-800 transition hover:bg-rose-200 disabled:opacity-60"
+          >
+            Vrátit
+          </button>
+        ) : null}
         <button
           type="button"
           onClick={onOpen}
@@ -80,6 +93,17 @@ function ApprovalRow({ task, childName, busy, onApprove, onOpen }) {
           Detail
         </button>
       </div>
+      {returning ? (
+        <ReturnReasonForm
+          taskTitle={task.title}
+          busy={busy}
+          onCancel={() => setReturning(false)}
+          onSubmit={async (reason) => {
+            await onReturn(reason);
+            setReturning(false);
+          }}
+        />
+      ) : null}
     </li>
   );
 }
@@ -94,6 +118,7 @@ export default function ParentToday({
   wishCount = 0,
   wishes = null,
   onApprove,
+  onReturn,
   onApproveAll,
   onOpenTasks,
   today = new Date(),
@@ -136,6 +161,7 @@ export default function ParentToday({
                 childName={nameOf(task.user_id)}
                 busy={busyTaskId === task.id}
                 onApprove={() => onApprove(task.id)}
+                onReturn={onReturn ? (reason) => onReturn(task.id, reason) : undefined}
                 onOpen={onOpenTasks}
               />
             ))}

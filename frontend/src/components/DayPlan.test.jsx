@@ -73,4 +73,10 @@ describe("DayPlan", () => {
     render(<DayPlan tasks={[]} onComplete={vi.fn()} />);
     expect(screen.getByText("Volno")).toBeInTheDocument();
   });
+
+  it("ukáže vrácený úkol", () => {
+    const returned = [{ id: 7, title: "Úklid", xp: 10, parent_task_id: 9, is_completed: false, approved: false, feedback: "Vráceno: chybí fotka" }];
+    render(<DayPlan tasks={returned} title="Adam" date={new Date(2026, 11, 3)} onComplete={vi.fn()} />);
+    expect(screen.getByText(/Vráceno k opravě/)).toBeInTheDocument();
+  });
 });

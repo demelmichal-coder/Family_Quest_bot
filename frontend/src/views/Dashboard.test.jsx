@@ -83,8 +83,9 @@ test("zobrazi denni a mimoradne ukoly oddelene", () => {
 
   expect(screen.getByRole("heading", { name: "Kid" })).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: /Mimořádné/ })).toBeInTheDocument();
-  expect(screen.getByText("Level 2 · 35/100 XP")).toBeInTheDocument();
-  expect(screen.getByText("12 zlata")).toBeInTheDocument();
+  expect(screen.getByText("do levelu 3 chybí 65")).toBeInTheDocument();
+  expect(screen.getByText("⚡ 35/100 XP")).toBeInTheDocument();
+  expect(screen.getByText("🪙 12")).toBeInTheDocument();
   expect(screen.getAllByText("Uklidit pokoj").length).toBeGreaterThan(0);
   expect(screen.getAllByText("Uklid odpoledne").length).toBeGreaterThan(0);
   expect(screen.getByText("Hotovo")).toBeInTheDocument();

@@ -15,6 +15,11 @@ import PushSubscribeButton from "../components/PushSubscribeButton";
 import UpcomingPlan from "../components/UpcomingPlan";
 import DayPlan, { isExtraTask } from "../components/DayPlan";
 import XpStrip from "../components/XpStrip";
+import PlayerCard from "../components/PlayerCard";
+import SavingsGoal from "../components/SavingsGoal";
+import BadgeShelf from "../components/BadgeShelf";
+import DailyChest from "../components/DailyChest";
+import CelebrationPop from "../components/CelebrationPop";
 import ChangePinPanel from "../components/ChangePinPanel";
 import FamilyGoalCard from "../components/FamilyGoalCard";
 import QuietHoursSettings from "../components/QuietHoursSettings";
@@ -186,6 +191,8 @@ function Dashboard({
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [showConfetti, setShowConfetti] = useState(false);
+  const [celebration, setCelebration] = useState(null);
+  const [chestRefresh, setChestRefresh] = useState(0);
   const [tab, setTab] = useState(DASHBOARD_TAB_MISSIONS);
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const [showLevelUpBanner, setShowLevelUpBanner] = useState(false);
@@ -233,6 +240,18 @@ function Dashboard({
     ],
     [tasks, todayPlanTasks]
   );
+  // Dnešní rutiny dítěte (stejně jako je počítá server pro denní truhlu).
+  const todayRoutineCounts = useMemo(() => {
+    const now = new Date();
+    const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    const mine = tasks.filter((task) => task.parent_task_id != null && task.due_date === todayKey);
+    return { total: mine.length, done: mine.filter((task) => task.is_completed).length };
+  }, [tasks]);
+  const avgTaskGold = useMemo(() => {
+    const paying = tasks.filter((task) => !task.approved && (task.gold || 0) > 0);
+    if (paying.length === 0) return 0;
+    return Math.max(1, Math.round(paying.reduce((sum, task) => sum + task.gold, 0) / paying.length));
+  }, [tasks]);
   const waitingApprovalTasks = useMemo(
     () => tasks.filter((task) => task.is_completed && !task.approved),
     [tasks]
@@ -332,9 +351,21 @@ function Dashboard({
       navigator.vibrate([100, 50, 100]);
     }
 
-    if (response?.task?.approved) {
+    const finished = tasks.find((item) => item.id === taskId);
+    const remainingRoutines = tasks.filter(
+      (item) => item.id !== taskId && item.parent_task_id != null && !item.is_completed && item.due_date === finished?.due_date
+    ).length;
+    const dayDone = Boolean(finished?.parent_task_id != null && remainingRoutines === 0 && todayRoutineCounts.total > 0);
+    setCelebration({
+      id: Date.now(),
+      xp: finished?.xp || 0,
+      gold: finished?.gold || 0,
+      dayDone,
+    });
+    setChestRefresh((value) => value + 1);
+    if (response?.task?.approved || dayDone) {
       setShowConfetti(true);
-      window.setTimeout(() => setShowConfetti(false), 1800);
+      window.setTimeout(() => setShowConfetti(false), dayDone ? 2600 : 1800);
     }
   }
 
@@ -470,6 +501,7 @@ function Dashboard({
       }`}
     >
       <ConfettiReward show={showConfetti} />
+      <CelebrationPop celebration={celebration} onDone={() => setCelebration(null)} />
       <div className="relative z-10 mx-auto flex max-w-6xl flex-col gap-6">
         <div className="flex flex-wrap items-start justify-end gap-2">
           <InstallAppButton variant="light" />
@@ -575,28 +607,48 @@ function Dashboard({
         {tab === DASHBOARD_TAB_MISSIONS ? (
           <section className="mx-auto w-full max-w-2xl space-y-6">
             {avatarPicker}
-            <DayPlan
-              tasks={planTasks}
-              title={avatar.name}
+            <PlayerCard
+              name={avatar.name}
               avatar={
                 <button
                   type="button"
                   onClick={() => setShowAvatarPicker((value) => !value)}
                   aria-label="Změnit avatar"
-                  className="shrink-0 rounded-full transition hover:scale-105"
+                  className="block rounded-full transition hover:scale-105"
                 >
                   <Avatar name={avatar.name} image={avatar.image} showName={false} />
                 </button>
               }
               level={level}
               levelXp={currentLevelXp}
+              totalXp={user?.xp || 0}
               gold={user?.gold || 0}
               streak={user?.current_streak || 0}
+              leagueName={myLeague?.name}
+            />
+            <DayPlan
+              tasks={planTasks}
+              title="Dnešní mise"
               isParent={user?.role === "parent"}
               currentUserId={user?.id}
               activeTaskId={activeTaskId}
               onComplete={handleCompleteTask}
             />
+
+            <DailyChest
+              api={api}
+              refreshKey={chestRefresh}
+              onOpened={(response) => {
+                if (response?.user) setUser(response.user);
+                setShowConfetti(true);
+                window.setTimeout(() => setShowConfetti(false), 2200);
+                onDataChanged?.();
+              }}
+            />
+
+            <SavingsGoal userId={user?.id} rewards={rewards || []} gold={user?.gold || 0} avgTaskGold={avgTaskGold} />
+
+            <BadgeShelf achievements={achievements} />
 
             <UpcomingPlan api={api} />
 
