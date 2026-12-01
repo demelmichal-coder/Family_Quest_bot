@@ -75,16 +75,16 @@ export default function FamilyGoalCard({ isParent = false }) {
   if (!goal && !isParent) return null;
 
   return (
-    <section className="rounded-3xl border border-amber-400/40 bg-slate-900/90 p-4 shadow-xl" aria-label="Rodinný cíl">
-      <h2 className="text-lg font-black text-white">Rodinný cíl</h2>
-      {error ? <p className="mt-2 text-sm font-semibold text-rose-300">{error}</p> : null}
-      {message ? <p className="mt-2 text-sm font-semibold text-emerald-300">{message}</p> : null}
+    <section className="rounded-3xl border border-amber-400/40 bg-white p-4" aria-label="Rodinný cíl">
+      <h2 className="text-lg font-black text-stone-900">Rodinný cíl</h2>
+      {error ? <p className="mt-2 text-sm font-semibold text-rose-700">{error}</p> : null}
+      {message ? <p className="mt-2 text-sm font-semibold text-emerald-700">{message}</p> : null}
 
       {goal ? (
         <>
-          <p className="mt-1 text-sm text-slate-200">{goal.title}</p>
+          <p className="mt-1 text-sm text-stone-800">{goal.title}</p>
           <div
-            className="mt-3 h-4 w-full overflow-hidden rounded-full bg-slate-800"
+            className="mt-3 h-4 w-full overflow-hidden rounded-full bg-stone-200"
             role="progressbar"
             aria-valuemin={0}
             aria-valuemax={goal.target_xp}
@@ -93,11 +93,11 @@ export default function FamilyGoalCard({ isParent = false }) {
           >
             <div className="h-full rounded-full bg-gradient-to-r from-amber-400 to-orange-500" style={{ width: `${goal.percent}%` }} />
           </div>
-          <p className="mt-1 text-xs text-slate-300">
+          <p className="mt-1 text-xs text-stone-700">
             {goal.progress_xp} / {goal.target_xp} XP ({goal.percent} %)
           </p>
           {goal.reached ? (
-            <p className="mt-1 text-sm font-bold text-emerald-300">Cíl je splněný! Čeká na potvrzení rodiče.</p>
+            <p className="mt-1 text-sm font-bold text-emerald-700">Cíl je splněný! Čeká na potvrzení rodiče.</p>
           ) : null}
           {isParent ? (
             <div className="mt-3 flex flex-wrap gap-2">
@@ -105,7 +105,7 @@ export default function FamilyGoalCard({ isParent = false }) {
                 type="button"
                 disabled={busy || !goal.reached}
                 onClick={handleComplete}
-                className="rounded-full bg-emerald-500 px-3 py-1.5 text-xs font-black text-slate-950 hover:bg-emerald-400 disabled:opacity-40"
+                className="rounded-full bg-emerald-500 px-3 py-1.5 text-xs font-black text-stone-950 hover:bg-emerald-400 disabled:opacity-40"
               >
                 Splněno – oslavit
               </button>
@@ -113,7 +113,7 @@ export default function FamilyGoalCard({ isParent = false }) {
                 type="button"
                 disabled={busy}
                 onClick={handleCancel}
-                className="rounded-full border border-rose-400/60 px-3 py-1.5 text-xs font-bold text-rose-200 hover:bg-rose-500/10 disabled:opacity-50"
+                className="rounded-full border border-rose-400/60 px-3 py-1.5 text-xs font-bold text-rose-800 hover:bg-rose-500/10 disabled:opacity-50"
               >
                 Zrušit cíl
               </button>
@@ -122,7 +122,7 @@ export default function FamilyGoalCard({ isParent = false }) {
         </>
       ) : (
         <>
-          <p className="mt-1 text-sm text-slate-300">
+          <p className="mt-1 text-sm text-stone-700">
             Zvol společnou odměnu (třeba pizza večer). Děti na ni sbírají XP dohromady.
           </p>
           <form onSubmit={handleCreate} className="mt-3 grid gap-2 sm:grid-cols-[1fr_8rem_auto]">
@@ -133,7 +133,7 @@ export default function FamilyGoalCard({ isParent = false }) {
               required
               placeholder="Třeba pizza večer"
               aria-label="Název rodinného cíle"
-              className="rounded-2xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-cyan-400"
+              className="rounded-2xl border border-stone-300 bg-stone-100 px-3 py-2 text-sm text-stone-900 outline-none focus:border-emerald-400"
             />
             <input
               type="number"
@@ -141,12 +141,12 @@ export default function FamilyGoalCard({ isParent = false }) {
               value={targetXp}
               onChange={(event) => setTargetXp(event.target.value)}
               aria-label="Cílový počet XP"
-              className="rounded-2xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white outline-none focus:border-cyan-400"
+              className="rounded-2xl border border-stone-300 bg-stone-100 px-3 py-2 text-sm text-stone-900 outline-none focus:border-emerald-400"
             />
             <button
               type="submit"
               disabled={busy || title.trim().length < 2}
-              className="rounded-2xl bg-amber-400 px-4 py-2 text-sm font-black text-slate-950 hover:bg-amber-300 disabled:opacity-50"
+              className="rounded-2xl bg-amber-400 px-4 py-2 text-sm font-black text-stone-950 hover:bg-amber-300 disabled:opacity-50"
             >
               Založit cíl
             </button>

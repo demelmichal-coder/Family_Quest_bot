@@ -105,7 +105,7 @@ export default function PushSubscribeButton({ className = "" }) {
 
   if (isIosDevice() && !isStandaloneApp()) {
     return (
-      <p className={`rounded-2xl border border-cyan-300/40 bg-cyan-500/10 px-3 py-2 text-xs text-cyan-100 ${className}`}>
+      <p className={`rounded-2xl border border-emerald-300/40 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-900 ${className}`}>
         Na iPhonu fungují upozornění jen z ikony na ploše. Nejdřív aplikaci přidej na plochu
         (Sdílet → Přidat na plochu), pak ji otevři z ikony a zapni upozornění.
       </p>
@@ -123,12 +123,12 @@ export default function PushSubscribeButton({ className = "" }) {
           type="button"
           onClick={handleTest}
           disabled={testing}
-          className="rounded-full border border-emerald-300/60 bg-emerald-500/20 px-4 py-2 text-xs font-bold text-emerald-100 shadow-lg backdrop-blur transition hover:bg-emerald-500/30 disabled:opacity-60"
+          className="rounded-full border border-emerald-300/60 bg-emerald-500/20 px-4 py-2 text-xs font-bold text-emerald-900 shadow-lg backdrop-blur transition hover:bg-emerald-500/30 disabled:opacity-60"
         >
           {testing ? "Odesílám..." : "🔔 Poslat testovací upozornění"}
         </button>
-        {testMessage ? <p className="mt-1 text-xs text-emerald-200">{testMessage}</p> : null}
-        {error ? <p className="mt-1 text-xs text-rose-300">{error}</p> : null}
+        {testMessage ? <p className="mt-1 text-xs text-emerald-800">{testMessage}</p> : null}
+        {error ? <p className="mt-1 text-xs text-rose-700">{error}</p> : null}
       </div>
     );
   }
@@ -139,11 +139,11 @@ export default function PushSubscribeButton({ className = "" }) {
         type="button"
         onClick={handleSubscribe}
         disabled={loading}
-        className="rounded-full border border-cyan-300/60 bg-cyan-500/20 px-4 py-2 text-xs font-bold text-cyan-100 shadow-lg backdrop-blur transition hover:bg-cyan-500/30 disabled:opacity-60"
+        className="rounded-full border border-emerald-300/60 bg-emerald-500/20 px-4 py-2 text-xs font-bold text-emerald-900 shadow-lg backdrop-blur transition hover:bg-emerald-500/30 disabled:opacity-60"
       >
         {loading ? "Zapínám..." : "🔔 Zapnout upozornění"}
       </button>
-      {error ? <p className="mt-1 text-xs text-rose-300">{error}</p> : null}
+      {error ? <p className="mt-1 text-xs text-rose-700">{error}</p> : null}
     </div>
   );
 }

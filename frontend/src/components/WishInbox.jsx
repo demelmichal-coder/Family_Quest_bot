@@ -54,24 +54,24 @@ export default function WishInbox({ onChanged, onCount, compact = false }) {
   if (compact && wishes.length === 0 && !message && !error) return null;
 
   return (
-    <section id="wish-inbox" className="rounded-3xl border border-fuchsia-500/30 bg-slate-900 p-5 shadow-xl" aria-label="Přání dětí">
-      <h2 className="text-xl font-bold text-white">Přání dětí</h2>
-      <p className="mt-1 text-sm text-slate-400">Schválené přání se objeví v obchodě s cenou, kterou určíš.</p>
-      {error ? <p className="mt-2 text-sm font-semibold text-rose-300">{error}</p> : null}
-      {message ? <p className="mt-2 text-sm font-semibold text-emerald-300">{message}</p> : null}
+    <section id="wish-inbox" className="rounded-3xl bg-white p-5" aria-label="Přání dětí">
+      <h2 className="text-xl font-bold text-stone-900">Přání dětí</h2>
+      <p className="mt-1 text-sm text-stone-600">Schválené přání se objeví v obchodě s cenou, kterou určíš.</p>
+      {error ? <p className="mt-2 text-sm font-semibold text-rose-700">{error}</p> : null}
+      {message ? <p className="mt-2 text-sm font-semibold text-emerald-700">{message}</p> : null}
 
       {wishes.length === 0 ? (
-        <p className="mt-3 text-sm text-slate-400">Žádná čekající přání.</p>
+        <p className="mt-3 text-sm text-stone-600">Žádná čekající přání.</p>
       ) : (
         <ul className="mt-3 space-y-2">
           {wishes.map((wish) => (
-            <li key={wish.id} className="rounded-2xl border border-slate-700 bg-slate-950/60 p-3">
-              <div className="text-sm font-bold text-white">{wish.title}</div>
-              <div className="text-xs text-slate-400">
+            <li key={wish.id} className="rounded-2xl border border-stone-300 bg-stone-100 p-3">
+              <div className="text-sm font-bold text-stone-900">{wish.title}</div>
+              <div className="text-xs text-stone-600">
                 {wish.username || "Dítě"} navrhuje {wish.suggested_cost} zlata
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <label className="flex items-center gap-2 text-xs font-semibold text-slate-300">
+                <label className="flex items-center gap-2 text-xs font-semibold text-stone-700">
                   Cena
                   <input
                     type="number"
@@ -80,7 +80,7 @@ export default function WishInbox({ onChanged, onCount, compact = false }) {
                     value={costs[wish.id] ?? wish.suggested_cost}
                     onChange={(event) => setCosts((current) => ({ ...current, [wish.id]: event.target.value }))}
                     aria-label={`Cena pro přání ${wish.title}`}
-                    className="w-24 rounded-xl border border-slate-700 bg-slate-950 px-2 py-1 text-sm text-white outline-none focus:border-cyan-400"
+                    className="w-24 rounded-xl border border-stone-300 bg-stone-100 px-2 py-1 text-sm text-stone-900 outline-none focus:border-emerald-400"
                   />
                 </label>
                 <button
@@ -88,7 +88,7 @@ export default function WishInbox({ onChanged, onCount, compact = false }) {
                   disabled={busyId === wish.id}
                   onClick={() => resolve(wish, "approve")}
                   aria-label={`Schválit přání ${wish.title}`}
-                  className="rounded-full bg-emerald-500 px-3 py-1 text-xs font-black text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
+                  className="rounded-full bg-emerald-500 px-3 py-1 text-xs font-black text-stone-950 hover:bg-emerald-400 disabled:opacity-50"
                 >
                   Schválit
                 </button>
@@ -97,7 +97,7 @@ export default function WishInbox({ onChanged, onCount, compact = false }) {
                   disabled={busyId === wish.id}
                   onClick={() => resolve(wish, "reject")}
                   aria-label={`Zamítnout přání ${wish.title}`}
-                  className="rounded-full border border-rose-400/60 px-3 py-1 text-xs font-bold text-rose-200 hover:bg-rose-500/10 disabled:opacity-50"
+                  className="rounded-full border border-rose-400/60 px-3 py-1 text-xs font-bold text-rose-800 hover:bg-rose-500/10 disabled:opacity-50"
                 >
                   Zamítnout
                 </button>

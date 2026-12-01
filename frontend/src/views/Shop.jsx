@@ -30,80 +30,68 @@ function Shop({ user, rewards, purchases, onBuyReward }) {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="shop-container brawl-shop-surface p-5">
-        <div className="header">
-          <h1>Obchod s odměnami</h1>
-          <div className="coin-badge">{user?.gold || 0} zlata</div>
-        </div>
+    <div className="mx-auto w-full max-w-2xl space-y-6 text-stone-900">
+      <h1 className="text-2xl font-black">Obchod s odměnami</h1>
 
-        {message ? (
-          <div className="rounded-2xl border-2 border-slate-950 bg-emerald-300 px-4 py-3 text-sm font-semibold text-emerald-950">
-            {message}
-          </div>
-        ) : null}
-        {error ? (
-          <div className="rounded-2xl border-2 border-slate-950 bg-rose-300 px-4 py-3 text-sm font-semibold text-rose-950">
-            {error}
-          </div>
-        ) : null}
+      {message ? (
+        <div className="rounded-2xl bg-emerald-100 px-4 py-3 text-sm font-semibold text-emerald-900">{message}</div>
+      ) : null}
+      {error ? (
+        <div className="rounded-2xl bg-rose-100 px-4 py-3 text-sm font-semibold text-rose-900">{error}</div>
+      ) : null}
 
-        <div className="grid">
-          {rewards.length > 0 ? (
-            rewards.map((reward) => {
-              const canAfford = (user?.gold || 0) >= reward.cost;
-              return (
-                <div className="card" key={reward.id}>
-                  <div className="icon">
-                    <Ticket size={32} strokeWidth={1.5} color="#55D491" />
-                  </div>
-                  <h3 className="title">{reward.name}</h3>
-                  <p className="mt-2 text-sm text-slate-100/95">{reward.description}</p>
-                  <p className="cost">{reward.cost} zlata</p>
-                  <button
-                    className="btn-buy"
-                    type="button"
-                    onClick={() => handleBuy(reward)}
-                    disabled={!canAfford || busyRewardId === reward.id}
-                  >
-                    {busyRewardId === reward.id
-                      ? SHOP_MESSAGES.buyingButton
-                      : canAfford
-                        ? SHOP_MESSAGES.buyButton
-                        : SHOP_MESSAGES.insufficientGold}
-                  </button>
-                </div>
-              );
-            })
-          ) : (
-            <div className="card text-slate-100">Obchod je zatím prázdný.</div>
-          )}
-        </div>
-
-        <aside className="brawl-accent-card rounded-[32px] border-emerald-300/70 bg-emerald-900/75 p-5 shadow-xl">
-          <h3 className="brawl-subtitle text-xl font-black text-emerald-100">Historie nákupů</h3>
-          <p className="mt-1 text-sm text-emerald-200/90">
-            Poslední odměny, které sis už pořídil.
-          </p>
-          <div className="mt-4 space-y-3">
-            {purchases.length > 0 ? (
-              purchases.map((purchase) => (
-                <div
-                  key={purchase.id}
-                  className="rounded-2xl border-2 border-slate-950 bg-emerald-300 px-4 py-3"
+      <section className="space-y-2">
+        {rewards.length > 0 ? (
+          rewards.map((reward) => {
+            const canAfford = (user?.gold || 0) >= reward.cost;
+            return (
+              <div key={reward.id} className="flex items-center gap-3 rounded-2xl bg-white p-3">
+                <span
+                  aria-hidden="true"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50"
                 >
-                  <div className="font-bold text-emerald-950">{purchase.reward_name}</div>
-                  <div className="mt-1 text-sm text-emerald-800">-{purchase.cost} zlata</div>
+                  <Ticket size={24} strokeWidth={1.5} color="#059669" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-semibold">{reward.name}</h3>
+                  {reward.description ? <p className="text-sm text-stone-600">{reward.description}</p> : null}
+                  <p className="mt-0.5 text-sm font-semibold text-amber-800">{reward.cost} zlata</p>
                 </div>
-              ))
-            ) : (
-              <div className="rounded-2xl border border-dashed border-emerald-300 px-4 py-6 text-sm text-emerald-200/90">
-                🛒 Zatím bez nákupů. Až něco koupíš za zlato, uvidíš to tady.
+                <button
+                  type="button"
+                  onClick={() => handleBuy(reward)}
+                  disabled={!canAfford || busyRewardId === reward.id}
+                  className="shrink-0 rounded-xl bg-emerald-600 px-3 py-2 text-sm font-bold text-white transition hover:bg-emerald-700 disabled:bg-stone-300 disabled:text-stone-500"
+                >
+                  {busyRewardId === reward.id
+                    ? SHOP_MESSAGES.buyingButton
+                    : canAfford
+                      ? SHOP_MESSAGES.buyButton
+                      : SHOP_MESSAGES.insufficientGold}
+                </button>
               </div>
-            )}
-          </div>
-        </aside>
-      </div>
+            );
+          })
+        ) : (
+          <p className="rounded-2xl bg-white p-6 text-center text-stone-600">Obchod je zatím prázdný.</p>
+        )}
+      </section>
+
+      <section className="space-y-2">
+        <h2 className="text-sm text-stone-500">🛒 Historie nákupů</h2>
+        {purchases.length > 0 ? (
+          purchases.map((purchase) => (
+            <div key={purchase.id} className="flex items-center justify-between rounded-2xl bg-white px-4 py-3">
+              <span className="font-semibold">{purchase.reward_name}</span>
+              <span className="text-sm text-stone-600">-{purchase.cost} zlata</span>
+            </div>
+          ))
+        ) : (
+          <p className="rounded-2xl bg-white px-4 py-5 text-sm text-stone-600">
+            Zatím bez nákupů. Až něco koupíš za zlato, uvidíš to tady.
+          </p>
+        )}
+      </section>
     </div>
   );
 }

@@ -14,6 +14,7 @@ import InstallAppButton from "../components/InstallAppButton";
 import PushSubscribeButton from "../components/PushSubscribeButton";
 import UpcomingPlan from "../components/UpcomingPlan";
 import DayPlan, { isExtraTask } from "../components/DayPlan";
+import XpStrip from "../components/XpStrip";
 import ChangePinPanel from "../components/ChangePinPanel";
 import FamilyGoalCard from "../components/FamilyGoalCard";
 import QuietHoursSettings from "../components/QuietHoursSettings";
@@ -465,13 +466,13 @@ function Dashboard({
   return (
     <div
       className={`relative min-h-screen overflow-hidden px-4 pb-28 pt-4 ${
-        tab === DASHBOARD_TAB_MISSIONS ? "bg-stone-100" : "brawl-shell"
+        "bg-stone-100"
       }`}
     >
       <ConfettiReward show={showConfetti} />
       <div className="relative z-10 mx-auto flex max-w-6xl flex-col gap-6">
         <div className="flex flex-wrap items-start justify-end gap-2">
-          <InstallAppButton variant="dark" />
+          <InstallAppButton variant="light" />
           <PushSubscribeButton />
         </div>
         {proofDraft.taskId ? (
@@ -545,46 +546,6 @@ function Dashboard({
             </div>
           </div>
         ) : null}
-        {tab !== DASHBOARD_TAB_MISSIONS ? (
-        <section className="rounded-3xl border border-white/10 bg-slate-950/55 p-4 text-slate-100 shadow-xl backdrop-blur">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setShowAvatarPicker((value) => !value)}
-              aria-label="Změnit avatar"
-              className="shrink-0 rounded-full transition hover:scale-105"
-            >
-              <Avatar name={avatar.name} image={avatar.image} showName={false} />
-            </button>
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-lg font-black text-white">{avatar.name}</div>
-              <div className="text-xs font-semibold text-cyan-200">
-                {myLeague.name} · Level {level}
-              </div>
-            </div>
-            <div className="shrink-0 rounded-xl border border-yellow-400/50 bg-yellow-400/15 px-3 py-1.5 text-sm font-black text-yellow-200">
-              <strong className="text-white">{user?.gold || 0}</strong> zlata
-            </div>
-          </div>
-          <div className="mt-3">
-            <div className="mb-1 flex items-center justify-between text-xs font-semibold text-slate-200">
-              <span>{currentLevelXp}/100 XP</span>
-              <span><strong className="text-white">{user?.current_streak || 0}</strong> dní v řadě</span>
-            </div>
-            <ProgressBar value={currentLevelXp} max={100} />
-            <div className="mt-2 flex items-center gap-4 text-xs font-semibold text-slate-200">
-              <span>Hotové mise <strong className="text-white">{completedTasks.length}</strong></span>
-              <span>Celkem XP <strong className="text-white">{user?.xp || 0}</strong></span>
-            </div>
-            {daysToGoal > 0 ? (
-              <div className="mt-2 text-[11px] font-semibold text-orange-200/80">
-                Do dalšího bonusu chybí {daysToGoal} d
-              </div>
-            ) : null}
-          </div>
-          {avatarPicker}
-        </section>
-        ) : null}
 
         {message ? (
           <div className="rounded-2xl border border-yellow-400/60 bg-yellow-100/80 px-4 py-3 text-sm font-semibold text-yellow-950">
@@ -600,6 +561,15 @@ function Dashboard({
           <div className="rounded-2xl border border-rose-400/40 bg-rose-100/80 px-4 py-3 text-sm font-semibold text-rose-900">
             {error}
           </div>
+        ) : null}
+
+        {tab !== DASHBOARD_TAB_MISSIONS ? (
+          <XpStrip
+            level={level}
+            levelXp={currentLevelXp}
+            gold={user?.gold || 0}
+            streak={user?.current_streak || 0}
+          />
         ) : null}
 
         {tab === DASHBOARD_TAB_MISSIONS ? (
@@ -694,91 +664,62 @@ function Dashboard({
         {tab === DASHBOARD_TAB_SHOP ? <WishesPanel onChanged={onDataChanged} /> : null}
 
         {tab === DASHBOARD_TAB_FAMILY ? (
-          <section className="grid gap-6 xl:grid-cols-[360px_minmax(0,1fr)]">
-            <aside className="rounded-[32px] border border-cyan-300 bg-cyan-50/85 p-5 shadow-xl">
-              <h2 className="text-xl font-black text-cyan-950">Rodinné statistiky</h2>
-              <p className="mt-1 text-sm text-cyan-900/70">
-                Souhrn členů, úkolů a odměn v aktuální rodině.
-              </p>
-              <div className="mt-5 grid grid-cols-2 gap-3">
-                <StatCard label="Členové" value={familyStats?.members || 0} tone="cyan" />
-                <StatCard label="Děti" value={familyStats?.children || 0} tone="cyan" />
-                <StatCard label="Celkem XP" value={familyStats?.total_xp || 0} tone="cyan" />
-                <StatCard
-                  label="Dokončené úkoly"
-                  value={familyStats?.completed_tasks || 0}
-                  tone="cyan"
-                />
-                <StatCard
-                  label="Čeká na schválení"
-                  value={familyStats?.pending_approval || 0}
-                  tone="cyan"
-                />
-                <StatCard label="Odměny v obchodě" value={familyStats?.rewards || 0} tone="cyan" />
-              </div>
-            </aside>
+          <section className="mx-auto w-full max-w-2xl space-y-6 text-stone-900">
+            <h1 className="text-2xl font-black">Rodina</h1>
 
-            <div className="rounded-[32px] border border-cyan-300 bg-white/85 p-5 shadow-xl">
-              <div className="rounded-3xl border border-fuchsia-300 bg-fuchsia-50/70 p-4">
-                <h3 className="text-xl font-black text-fuchsia-950">Achievementy</h3>
-                <p className="mt-1 text-sm text-fuchsia-900/70">
-                  Dlouhodobé cíle, které odemykáš plněním misí.
-                </p>
-                <div className="mt-4 grid gap-3 md:grid-cols-2">
-                  {achievements.length > 0 ? (
-                    achievements.map((item) => (
-                      <article
-                        key={item.id}
-                        className={`rounded-2xl border px-4 py-3 transition ${
-                          item.unlocked
-                            ? "border-emerald-300 bg-emerald-50"
-                            : "border-fuchsia-200 bg-white/80 opacity-75"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-2">
-                            {item.icon ? (
-                              <span className="text-2xl leading-none">{item.icon}</span>
-                            ) : null}
-                            <div className="font-bold text-slate-950">{item.title}</div>
-                          </div>
-                          <div
-                            className={`shrink-0 rounded-full px-2 py-1 text-xs font-bold ${
-                              item.unlocked ? "bg-emerald-200 text-emerald-900" : "bg-slate-200 text-slate-700"
-                            }`}
-                          >
-                            {item.unlocked ? "odemčeno" : "v procesu"}
-                          </div>
-                        </div>
-                        <div className="mt-1 text-sm text-slate-700">{item.description}</div>
-                        <div className="mt-2 flex items-center gap-2">
-                          <div className="h-2 flex-1 overflow-hidden rounded-full bg-slate-200">
-                            <div
-                              className={`h-2 rounded-full transition-all ${
-                                item.unlocked ? "bg-emerald-400" : "bg-fuchsia-400"
-                              }`}
-                              style={{ width: `${Math.min(100, Math.round((item.progress / item.target) * 100))}%` }}
-                            />
-                          </div>
-                          <div className="shrink-0 text-xs font-semibold text-slate-600">
-                            {item.progress}/{item.target}
-                          </div>
-                        </div>
-                      </article>
-                    ))
-                  ) : (
-                    <div className="rounded-2xl border border-dashed border-fuchsia-300 px-4 py-6 text-sm text-fuchsia-900/70 md:col-span-2">
-                      Achievementy zatím nejsou dostupné.
-                    </div>
-                  )}
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                ["Členové", familyStats?.members || 0],
+                ["Děti", familyStats?.children || 0],
+                ["Celkem XP", familyStats?.total_xp || 0],
+                ["Dokončené úkoly", familyStats?.completed_tasks || 0],
+                ["Čeká na schválení", familyStats?.pending_approval || 0],
+                ["Odměny v obchodě", familyStats?.rewards || 0],
+              ].map(([label, value]) => (
+                <div key={label} className="rounded-2xl bg-white p-3">
+                  <div className="text-xs text-stone-500">{label}</div>
+                  <div className="text-2xl font-black">{value}</div>
                 </div>
-              </div>
+              ))}
             </div>
+
+            <section className="space-y-2">
+              <h2 className="text-sm text-stone-500">🏅 Achievementy</h2>
+              {achievements.length > 0 ? (
+                achievements.map((item) => (
+                  <article
+                    key={item.id}
+                    className={`rounded-2xl bg-white p-3 ${item.unlocked ? "" : "opacity-80"}`}
+                  >
+                    <div className="flex items-center gap-3">
+                      {item.icon ? <span className="text-2xl leading-none">{item.icon}</span> : null}
+                      <div className="min-w-0 flex-1">
+                        <div className="font-semibold">{item.title}</div>
+                        <div className="text-sm text-stone-600">{item.description}</div>
+                      </div>
+                      <span
+                        className={`shrink-0 text-xs font-bold ${item.unlocked ? "text-emerald-700" : "text-stone-500"}`}
+                      >
+                        {item.unlocked ? "odemčeno" : `${item.progress}/${item.target}`}
+                      </span>
+                    </div>
+                    <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-stone-200">
+                      <div
+                        className={`h-1.5 rounded-full ${item.unlocked ? "bg-emerald-600" : "bg-amber-500"}`}
+                        style={{ width: `${Math.min(100, Math.round((item.progress / item.target) * 100))}%` }}
+                      />
+                    </div>
+                  </article>
+                ))
+              ) : (
+                <p className="rounded-2xl bg-white p-4 text-sm text-stone-600">Achievementy zatím nejsou dostupné.</p>
+              )}
+            </section>
           </section>
         ) : null}
 
         {tab === DASHBOARD_TAB_FAMILY ? (
-          <div className="space-y-6">
+          <div className="mx-auto w-full max-w-2xl space-y-6">
             <FamilyGoalCard isParent={user?.role === "parent"} />
             <WeeklyOverview />
             <QuietHoursSettings />
@@ -788,7 +729,7 @@ function Dashboard({
       </div>
       <nav
       className={`fixed inset-x-0 bottom-0 z-40 border-t px-2 pb-[env(safe-area-inset-bottom)] pt-2 backdrop-blur ${
-        tab === DASHBOARD_TAB_MISSIONS ? "border-stone-300 bg-stone-100/95" : "border-white/10 bg-slate-950/95"
+        "border-stone-300 bg-stone-100/95"
       }`}
     >
       <div className="mx-auto grid max-w-3xl grid-cols-3 gap-1">
@@ -800,13 +741,7 @@ function Dashboard({
             aria-label={`Záložka ${item.label}`}
             aria-current={tab === item.id ? "page" : undefined}
             className={`flex min-h-[56px] flex-col items-center justify-center rounded-2xl text-xs font-bold transition ${
-              tab === DASHBOARD_TAB_MISSIONS
-                ? tab === item.id
-                  ? "bg-emerald-600/15 text-emerald-900"
-                  : "text-stone-500 hover:bg-stone-200"
-                : tab === item.id
-                ? "bg-cyan-500/20 text-cyan-100"
-                : "text-slate-400 hover:bg-slate-900"
+              tab === item.id ? "bg-emerald-600/15 text-emerald-900" : "text-stone-500 hover:bg-stone-200"
             }`}
           >
             <span className="text-xl leading-none" aria-hidden="true">

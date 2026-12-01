@@ -103,11 +103,11 @@ export default function RecurringTasksPanel({ api, players, onChanged }) {
   }
 
   return (
-    <section className="rounded-3xl border border-cyan-500/30 bg-slate-900 p-5 shadow-xl">
+    <section className="rounded-3xl border border-emerald-500/30 bg-white p-5">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-white">Opakované úkoly (rutiny)</h2>
-          <p className="mt-1 text-sm text-slate-400">
+          <h2 className="text-xl font-bold text-stone-900">Opakované úkoly (rutiny)</h2>
+          <p className="mt-1 text-sm text-stone-600">
             Šablony se dětem samy vytváří podle plánu. Tady je můžeš upravit nebo smazat.
           </p>
         </div>
@@ -115,19 +115,19 @@ export default function RecurringTasksPanel({ api, players, onChanged }) {
           type="button"
           onClick={handleCreatePreset}
           disabled={creating || players.length === 0}
-          className="rounded-2xl border border-cyan-500/40 bg-cyan-500/10 px-4 py-2 text-sm font-semibold text-cyan-100 transition hover:bg-cyan-500/20 disabled:opacity-50"
+          className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 text-sm font-semibold text-emerald-900 transition hover:bg-emerald-500/20 disabled:opacity-50"
         >
           {creating ? "Vytvářím..." : "Vytvořit rutinu pro všechny děti"}
         </button>
       </div>
 
-      {message ? <p className="mb-3 text-sm text-emerald-200">{message}</p> : null}
-      {error ? <p className="mb-3 text-sm text-rose-300">{error}</p> : null}
+      {message ? <p className="mb-3 text-sm text-emerald-800">{message}</p> : null}
+      {error ? <p className="mb-3 text-sm text-rose-700">{error}</p> : null}
 
       {loading ? (
-        <p className="text-sm text-slate-400">Načítám…</p>
+        <p className="text-sm text-stone-600">Načítám…</p>
       ) : templates.length === 0 ? (
-        <p className="text-sm text-slate-400">Zatím tu nejsou žádné opakované úkoly.</p>
+        <p className="text-sm text-stone-600">Zatím tu nejsou žádné opakované úkoly.</p>
       ) : (
         <ul className="space-y-3">
           {templates.map((template) => {
@@ -135,11 +135,11 @@ export default function RecurringTasksPanel({ api, players, onChanged }) {
             return (
               <li
                 key={template.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-950 px-4 py-3"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-stone-200 bg-stone-100 px-4 py-3"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-white">{template.title}</p>
-                  <p className="text-xs text-slate-400">
+                  <p className="font-semibold text-stone-900">{template.title}</p>
+                  <p className="text-xs text-stone-600">
                     {childName(template.user_id)} • {template.xp} XP • {template.gold} zlata
                   </p>
                 </div>
@@ -152,7 +152,7 @@ export default function RecurringTasksPanel({ api, players, onChanged }) {
                     value={currentKey}
                     disabled={busyId === template.id}
                     onChange={(event) => handleScheduleChange(template, event.target.value)}
-                    className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white"
+                    className="rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900"
                   >
                     {currentKey === "custom" ? <option value="custom">Vlastní</option> : null}
                     {SCHEDULE_OPTIONS.map((option) => (
@@ -165,7 +165,7 @@ export default function RecurringTasksPanel({ api, players, onChanged }) {
                     type="button"
                     onClick={() => handleDelete(template)}
                     disabled={busyId === template.id}
-                    className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm font-semibold text-rose-100 transition hover:bg-rose-500/20 disabled:opacity-50"
+                    className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm font-semibold text-rose-900 transition hover:bg-rose-500/20 disabled:opacity-50"
                   >
                     Smazat
                   </button>

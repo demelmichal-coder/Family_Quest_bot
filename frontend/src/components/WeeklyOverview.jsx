@@ -70,8 +70,8 @@ export default function WeeklyOverview() {
   }
 
   return (
-    <section className="rounded-3xl border border-slate-700 bg-slate-900/90 p-4 shadow-xl" aria-label="Týdenní přehled">
-      <h2 className="text-lg font-black text-white">Týdenní přehled</h2>
+    <section className="rounded-3xl border border-stone-300 bg-white p-4" aria-label="Týdenní přehled">
+      <h2 className="text-lg font-black text-stone-900">Týdenní přehled</h2>
 
       {ranking.length > 0 ? (
         <ol className="mt-3 space-y-1" aria-label="Žebříček dětí">
@@ -79,15 +79,15 @@ export default function WeeklyOverview() {
             <li
               key={entry.id}
               className={`flex items-center justify-between rounded-2xl border px-3 py-2 text-sm ${
-                entry.is_me ? "border-cyan-400/60 bg-cyan-500/10" : "border-slate-700 bg-slate-950/60"
+                entry.is_me ? "border-emerald-400/60 bg-emerald-500/10" : "border-stone-300 bg-stone-100"
               }`}
             >
-              <span className="font-bold text-white">
+              <span className="font-bold text-stone-900">
                 <span aria-hidden="true">{MEDALS[index] || `${index + 1}.`}</span>{" "}
                 {entry.username || "Dítě"}
                 {entry.is_me ? " (ty)" : ""}
               </span>
-              <span className="text-xs text-slate-300">
+              <span className="text-xs text-stone-700">
                 {entry.xp} XP · {entry.completed_tasks} splněno
               </span>
             </li>
@@ -101,10 +101,10 @@ export default function WeeklyOverview() {
         return (
           <div key={child.user_id} className="mt-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="text-sm font-bold text-white">{child.username}</div>
+              <div className="text-sm font-bold text-stone-900">{child.username}</div>
               <div className="flex flex-wrap gap-1">
                 {badges.map((badge) => (
-                  <span key={badge} className="rounded-full border border-amber-300/40 bg-amber-300/10 px-2 py-0.5 text-[11px] font-bold text-amber-100">
+                  <span key={badge} className="rounded-full border border-amber-300/40 bg-amber-300/10 px-2 py-0.5 text-[11px] font-bold text-amber-900">
                     {badge}
                   </span>
                 ))}
@@ -113,14 +113,14 @@ export default function WeeklyOverview() {
             <div className="mt-2 flex items-end gap-1" role="img" aria-label={`Splněné úkoly za posledních 7 dní: ${days.join(", ")}`}>
               {days.map((count, index) => (
                 <div key={index} className="flex flex-1 flex-col items-center gap-1">
-                  <div className="text-[10px] font-semibold text-slate-400">{count}</div>
-                  <div className="flex h-16 w-full items-end rounded-md bg-slate-800">
+                  <div className="text-[10px] font-semibold text-stone-600">{count}</div>
+                  <div className="flex h-16 w-full items-end rounded-md bg-stone-200">
                     <div
-                      className="w-full rounded-md bg-cyan-400"
+                      className="w-full rounded-md bg-emerald-400"
                       style={{ height: `${count > 0 ? Math.max(12, (count / maxCount) * 100) : 0}%` }}
                     />
                   </div>
-                  <div className="text-[10px] text-slate-400">{labels[index]}</div>
+                  <div className="text-[10px] text-stone-600">{labels[index]}</div>
                 </div>
               ))}
             </div>

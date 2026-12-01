@@ -38,7 +38,7 @@ export function childProgress(tasks, childId, today = new Date()) {
 function ApprovalRow({ task, childName, busy, onApprove, onOpen }) {
   const hasPhoto = Boolean(task.proof_media_url) && String(task.proof_media_url).startsWith("data:image");
   return (
-    <li className="rounded-2xl border-2 border-amber-400/70 bg-slate-800 p-3">
+    <li className="rounded-2xl border-2 border-amber-400 bg-white p-3">
       <div className="flex items-start gap-3">
         {hasPhoto ? (
           <img
@@ -49,18 +49,18 @@ function ApprovalRow({ task, childName, busy, onApprove, onOpen }) {
         ) : (
           <span
             aria-hidden="true"
-            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-slate-700 text-2xl"
+            className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-stone-100 text-2xl"
           >
             {task.proof_media_url ? "📷" : task.requires_proof ? "📝" : "✋"}
           </span>
         )}
         <div className="min-w-0 flex-1">
-          <p className="font-black text-white">{task.title}</p>
-          <p className="text-sm text-slate-400">
+          <p className="font-black text-stone-900">{task.title}</p>
+          <p className="text-sm text-stone-600">
             {childName} · +{task.xp} XP
           </p>
-          {task.proof_text ? <p className="mt-1 text-sm text-slate-300">„{task.proof_text}“</p> : null}
-          {task.ai_flagged ? <p className="mt-1 text-xs font-semibold text-orange-300">AI doporučuje zkontrolovat</p> : null}
+          {task.proof_text ? <p className="mt-1 text-sm text-stone-700">„{task.proof_text}“</p> : null}
+          {task.ai_flagged ? <p className="mt-1 text-xs font-semibold text-orange-700">AI doporučuje zkontrolovat</p> : null}
         </div>
       </div>
       <div className="mt-3 flex gap-2">
@@ -75,7 +75,7 @@ function ApprovalRow({ task, childName, busy, onApprove, onOpen }) {
         <button
           type="button"
           onClick={onOpen}
-          className="flex-1 rounded-xl bg-slate-700 px-3 py-2 text-sm font-bold text-slate-100 transition hover:bg-slate-600"
+          className="flex-1 rounded-xl bg-stone-300 px-3 py-2 text-sm font-bold text-stone-800 transition hover:bg-stone-300"
         >
           Detail
         </button>
@@ -104,10 +104,10 @@ export default function ParentToday({
   return (
     <div className="space-y-5">
       <header>
-        <p className="text-sm font-semibold text-slate-400">
+        <p className="text-sm font-semibold text-stone-600">
           {DAY_NAMES[today.getDay()]} {today.getDate()}. {MONTH_NAMES[today.getMonth()]}
         </p>
-        <h1 className="text-2xl font-black text-white">
+        <h1 className="text-2xl font-black text-stone-900">
           {greeting(today.getHours())}
           {parentName ? `, ${parentName}` : ""}
         </h1>
@@ -115,12 +115,12 @@ export default function ParentToday({
 
       <section aria-label="Čeká na tebe" className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-black tracking-wide text-slate-400">ČEKÁ NA TEBE · {waiting}</h2>
+          <h2 className="text-sm font-black tracking-wide text-stone-600">ČEKÁ NA TEBE · {waiting}</h2>
           {pendingTasks.length > 1 ? (
             <button
               type="button"
               onClick={onApproveAll}
-              className="rounded-full border border-emerald-400/60 px-3 py-1 text-xs font-bold text-emerald-200 hover:bg-emerald-500/10"
+              className="rounded-full border border-emerald-400/60 px-3 py-1 text-xs font-bold text-emerald-800 hover:bg-emerald-500/10"
             >
               Schválit vše ({pendingTasks.length})
             </button>
@@ -145,22 +145,22 @@ export default function ParentToday({
         {wishes}
 
         {waiting === 0 ? (
-          <p className="rounded-2xl bg-slate-900 p-4 text-sm text-slate-300">✅ Máš hotovo, nic na tebe nečeká.</p>
+          <p className="rounded-2xl bg-white p-4 text-sm text-stone-700">✅ Máš hotovo, nic na tebe nečeká.</p>
         ) : null}
       </section>
 
       {players.length > 0 ? (
         <section aria-label="Dnes u dětí" className="space-y-3">
-          <h2 className="text-sm font-black tracking-wide text-slate-400">DNES</h2>
-          <div className="space-y-3 rounded-2xl bg-slate-900 p-4">
+          <h2 className="text-sm font-black tracking-wide text-stone-600">DNES</h2>
+          <div className="space-y-3 rounded-2xl bg-white p-4">
             {players.map((child) => {
               const { total, done } = childProgress(tasks, child.id, today);
               const percent = total > 0 ? Math.round((done / total) * 100) : 0;
               return (
                 <div key={child.id}>
                   <div className="flex items-center justify-between text-sm">
-                    <span className="font-bold text-white">{child.username}</span>
-                    <span className="text-slate-400">{total > 0 ? `${done} / ${total}` : "volno"}</span>
+                    <span className="font-bold text-stone-900">{child.username}</span>
+                    <span className="text-stone-600">{total > 0 ? `${done} / ${total}` : "volno"}</span>
                   </div>
                   <div
                     role="progressbar"
@@ -168,7 +168,7 @@ export default function ParentToday({
                     aria-valuemin={0}
                     aria-valuemax={Math.max(total, 1)}
                     aria-valuenow={done}
-                    className="mt-1 h-2 overflow-hidden rounded-full bg-slate-700"
+                    className="mt-1 h-2 overflow-hidden rounded-full bg-stone-300"
                   >
                     <div className="h-2 rounded-full bg-emerald-500" style={{ width: `${percent}%` }} />
                   </div>
