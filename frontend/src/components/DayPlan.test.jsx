@@ -41,9 +41,16 @@ describe("DayPlan", () => {
     expect(screen.queryByText("Nádobí do myčky")).toBeNull();
     expect(screen.queryByRole("button", { name: "Vyfotit a splnit" })).toBeNull();
 
-    await userEvent.click(screen.getByRole("button", { name: /Domácí práce: Kuchyně/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Domácí práce: Kuchyně/, expanded: false }));
     expect(screen.getByText("Nádobí do myčky")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Vyfotit a splnit" }));
+    expect(onComplete).toHaveBeenCalledWith(2);
+  });
+
+  it("kolečko u úkolu ho splní rovnou bez rozbalení", async () => {
+    const onComplete = vi.fn();
+    render(<DayPlan tasks={tasks} title="Adam" date={new Date(2026, 11, 3)} onComplete={onComplete} />);
+    await userEvent.click(screen.getByRole("button", { name: /Vyfotit a splnit: Domácí práce: Kuchyně/ }));
     expect(onComplete).toHaveBeenCalledWith(2);
   });
 

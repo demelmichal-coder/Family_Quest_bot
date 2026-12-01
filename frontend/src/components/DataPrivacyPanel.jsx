@@ -43,8 +43,8 @@ export default function DataPrivacyPanel() {
   }
 
   return (
-    <section className="rounded-3xl border border-stone-200 bg-white p-5" aria-label="Data rodiny">
-      <h2 className="text-xl font-bold text-stone-900">Data rodiny</h2>
+    <section className="rounded-2xl bg-white p-4" aria-label="Data rodiny">
+      <h2 className="text-base font-black text-stone-900">Data rodiny</h2>
       <p className="mt-1 text-sm text-stone-600">
         Stáhni si kopii dat (členové, úkoly, odměny, nákupy) nebo rodinu trvale smaž.
       </p>

@@ -667,14 +667,11 @@ function Dashboard({
           <section className="mx-auto w-full max-w-2xl space-y-6 text-stone-900">
             <h1 className="text-2xl font-black">Rodina</h1>
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-3 gap-2">
               {[
                 ["Členové", familyStats?.members || 0],
-                ["Děti", familyStats?.children || 0],
                 ["Celkem XP", familyStats?.total_xp || 0],
-                ["Dokončené úkoly", familyStats?.completed_tasks || 0],
-                ["Čeká na schválení", familyStats?.pending_approval || 0],
-                ["Odměny v obchodě", familyStats?.rewards || 0],
+                ["Hotové úkoly", familyStats?.completed_tasks || 0],
               ].map(([label, value]) => (
                 <div key={label} className="rounded-2xl bg-white p-3">
                   <div className="text-xs text-stone-500">{label}</div>
@@ -722,8 +719,13 @@ function Dashboard({
           <div className="mx-auto w-full max-w-2xl space-y-6">
             <FamilyGoalCard isParent={user?.role === "parent"} />
             <WeeklyOverview />
-            <QuietHoursSettings />
-            <ChangePinPanel />
+            <details className="rounded-2xl bg-white p-4">
+              <summary className="cursor-pointer text-sm font-black text-stone-700">⚙️ Nastavení</summary>
+              <div className="mt-4 space-y-4">
+                <QuietHoursSettings />
+                <ChangePinPanel />
+              </div>
+            </details>
           </div>
         ) : null}
       </div>

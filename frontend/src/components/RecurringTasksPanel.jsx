@@ -103,10 +103,10 @@ export default function RecurringTasksPanel({ api, players, onChanged }) {
   }
 
   return (
-    <section className="rounded-3xl border border-emerald-500/30 bg-white p-5">
+    <section className="rounded-2xl bg-white p-4">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold text-stone-900">Opakované úkoly (rutiny)</h2>
+          <h2 className="text-base font-black text-stone-900">Opakované úkoly (rutiny)</h2>
           <p className="mt-1 text-sm text-stone-600">
             Šablony se dětem samy vytváří podle plánu. Tady je můžeš upravit nebo smazat.
           </p>
@@ -115,7 +115,7 @@ export default function RecurringTasksPanel({ api, players, onChanged }) {
           type="button"
           onClick={handleCreatePreset}
           disabled={creating || players.length === 0}
-          className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 text-sm font-semibold text-emerald-900 transition hover:bg-emerald-500/20 disabled:opacity-50"
+          className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-emerald-700 disabled:opacity-50"
         >
           {creating ? "Vytvářím..." : "Vytvořit rutinu pro všechny děti"}
         </button>

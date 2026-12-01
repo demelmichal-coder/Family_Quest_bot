@@ -180,6 +180,21 @@ function getCurrentSeasonKey(date = new Date()) {
   return "zima";
 }
 
+function FilterChip({ active, onClick, children }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+        active ? "bg-emerald-600 text-white" : "bg-white text-stone-700 hover:bg-stone-200"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
 function Admin({
   user,
   tasks,
@@ -202,6 +217,7 @@ function Admin({
   const [rewriteStyle, setRewriteStyle] = useState(getInitialRewriteStyle);
   const [rewardForm, setRewardForm] = useState(initialRewardForm);
   const [editingRewardId, setEditingRewardId] = useState(null);
+  const [rewardFormOpen, setRewardFormOpen] = useState(false);
   const [rewardSuggestion, setRewardSuggestion] = useState(null);
   const [plannerForm, setPlannerForm] = useState(initialPlannerForm);
   const [plannerTasks, setPlannerTasks] = useState([]);
@@ -1150,7 +1166,7 @@ function Admin({
 
   return (
     <div className="min-h-screen bg-stone-100 px-4 pb-28 pt-4 text-stone-800">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
         {error ? (
           <div className="rounded-2xl border border-rose-400/40 bg-rose-400/10 px-4 py-3 text-sm text-rose-900">
             {error}
@@ -1176,13 +1192,13 @@ function Admin({
               onApproveAll={() => handleApproveAll(pendingApprovalTasks)}
               onOpenTasks={() => setAdminTab("tasks")}
             />
-            <details className="rounded-3xl border border-stone-200 bg-white p-4">
+            <details className="rounded-2xl bg-white p-4">
               <summary className="cursor-pointer text-sm font-black text-stone-700">Týden, cíle a statistiky</summary>
               <div className="mt-4 space-y-6">
                 <FamilyGoalCard isParent />
                 <WeeklyOverview />
         {engagementSummary ? (
-          <section className="rounded-3xl border border-emerald-500/30 bg-white p-5">
+          <section className="rounded-2xl bg-white p-4">
             <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
               <div>
                 <div className="text-xs uppercase tracking-widest text-emerald-700">Přehled aktivity</div>
@@ -1270,16 +1286,18 @@ function Admin({
           </>
         ) : null}
 
-        <div className="grid gap-6 xl:grid-cols-[420px_minmax(0,1fr)]">
-          <div className="space-y-6">
+        <div className="flex flex-col gap-4">
+          <div className="contents">
             {adminTab === "family" && (
-            <section id="family-planner" className="scroll-mt-6 rounded-3xl border border-fuchsia-500/30 bg-white p-5">
-              <div className="mb-4">
-                <h2 className="text-xl font-bold text-stone-900">AI denní plán pro celou rodinu</h2>
-                <p className="mt-1 text-sm text-stone-600">
-                  Vygeneruje úkoly napříč dětmi podle historie plnění a dovolí je naplánovat na konkrétní den, nebo stejně rozložit na celý týden.
+            <section id="family-planner" className="order-4 scroll-mt-6 rounded-2xl bg-white p-4">
+              <details>
+              <summary className="cursor-pointer list-none">
+                <h2 className="text-base font-black text-stone-900"><span aria-hidden="true">🤖</span> AI denní plán pro celou rodinu</h2>
+                <p className="mt-1 text-sm text-stone-500">
+                  Vygeneruje úkoly pro děti podle historie plnění.
                 </p>
-              </div>
+              </summary>
+              <div className="mt-4"></div>
 
               <div className="space-y-4">
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -1479,18 +1497,17 @@ function Admin({
                   </div>
                 ) : null}
               </div>
+              </details>
             </section>
               )}
 
             {adminTab === "tasks" && (
-            <section id="task-create" className="scroll-mt-6 rounded-3xl border border-stone-200 bg-white p-5">
+            <section id="task-create" className="order-1 scroll-mt-6 rounded-2xl bg-white p-4">
               <div className="mb-4 flex items-start justify-between gap-3">
                 <div>
-                  <h2 className="text-xl font-bold text-stone-900">{editingTaskId ? "Upravit úkol" : "Nový úkol"}</h2>
-                  <p className="mt-1 text-sm text-stone-600">
-                    {editingTaskId
-                      ? "Kliknutý úkol můžeš upravit a znovu uložit."
-                      : "Přiřaď konkrétní úkol vybranému dítěti."}
+                  <h2 className="text-base font-black text-stone-900">{editingTaskId ? "Upravit úkol" : "Nový úkol"}</h2>
+                  <p className="mt-0.5 text-sm text-stone-500">
+                    {editingTaskId ? "Změň údaje a ulož." : "Přiřaď úkol vybranému dítěti."}
                   </p>
                 </div>
                 {!editingTaskId ? (
@@ -1498,7 +1515,7 @@ function Admin({
                     type="button"
                     onClick={() => setTaskFormOpen((open) => !open)}
                     aria-expanded={taskFormOpen}
-                    className="shrink-0 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 text-sm font-bold text-emerald-900 transition hover:bg-emerald-500/20"
+                    className="shrink-0 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-emerald-700"
                   >
                     {taskFormOpen ? "Zavřít" : "+ Přidat úkol"}
                   </button>
@@ -1800,12 +1817,25 @@ function Admin({
 
             
             {adminTab === "rewards" && (
-            <section id="reward-create" className="scroll-mt-6 rounded-3xl border border-stone-200 bg-white p-5">
-              <div className="mb-4">
-                <h2 className="text-xl font-bold text-stone-900">{editingRewardId ? "Upravit odměnu" : "Nová odměna"}</h2>
-                <p className="mt-1 text-sm text-stone-600">Přidej novou položku do rodinného obchodu.</p>
+            <section id="reward-create" className="order-2 scroll-mt-6 rounded-2xl bg-white p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-black text-stone-900">{editingRewardId ? "Upravit odměnu" : "Nová odměna"}</h2>
+                  <p className="mt-0.5 text-sm text-stone-500">Přidej položku do rodinného obchodu.</p>
+                </div>
+                {!editingRewardId ? (
+                  <button
+                    type="button"
+                    onClick={() => setRewardFormOpen((open) => !open)}
+                    aria-expanded={rewardFormOpen}
+                    className="shrink-0 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-emerald-700"
+                  >
+                    {rewardFormOpen ? "Zavřít" : "+ Přidat odměnu"}
+                  </button>
+                ) : null}
               </div>
-              <form className="space-y-4" onSubmit={handleCreateReward}>
+              {rewardFormOpen || editingRewardId ? (
+              <form className="mt-4 space-y-4" onSubmit={handleCreateReward}>
                 <label className="block">
                   <span className="mb-2 block text-sm font-medium text-stone-800">Název</span>
                   <input
@@ -1923,376 +1953,270 @@ function Admin({
                   </button>
                 ) : null}
               </form>
+              ) : null}
             </section>
               )}
           </div>
 
-          <div className="space-y-6">
+          <div className="contents">
             {adminTab === "tasks" && (
-            <section id="task-list" className="scroll-mt-6 rounded-3xl border border-stone-200 bg-white p-5">
-              <div className="mb-4 flex items-center justify-between gap-4">
-                <div>
-                  <h2 className="text-xl font-bold text-stone-900">Aktivní úkoly</h2>
-                  <p className="mt-1 text-sm text-stone-600">Přehled všech úkolů v rodině.</p>
-                </div>
-                <div className="flex flex-wrap gap-2">
+            <section id="task-list" className="order-2 scroll-mt-6 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-black tracking-wide text-stone-600">ÚKOLY</h2>
+                <div className="flex gap-2">
                   <button
                     type="button"
                     onClick={() =>
                       downloadTextFile("family-quest-ukoly.ics", buildIcs(tasks), "text/calendar;charset=utf-8")
                     }
-                    className="rounded-2xl border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-800 transition hover:border-emerald-400 hover:text-stone-900"
+                    className="rounded-full bg-white px-3 py-1.5 text-xs font-bold text-stone-700 transition hover:bg-stone-200"
                   >
                     Do kalendáře (.ics)
                   </button>
                   <button
                     type="button"
                     onClick={onDataChanged}
-                    className="rounded-2xl border border-stone-300 px-4 py-2 text-sm font-semibold text-stone-800 transition hover:border-emerald-400 hover:text-stone-900"
+                    className="rounded-full bg-white px-3 py-1.5 text-xs font-bold text-stone-700 transition hover:bg-stone-200"
                   >
                     Obnovit
                   </button>
                 </div>
               </div>
-              <div className="mb-4 grid gap-3 sm:grid-cols-2">
-                <label className="block">
-                  <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.2em] text-stone-600">
-                    Stav úkolu
-                  </span>
-                  <select
-                    value={taskStatusFilter}
-                    onChange={(event) => setTaskStatusFilter(event.target.value)}
-                    className="w-full rounded-2xl border border-stone-300 bg-stone-100 px-4 py-2 text-sm text-stone-900 outline-none transition focus:border-emerald-400"
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Stav úkolu">
+                {[
+                  ["all", "Všechny"],
+                  ["pending", "Aktivní"],
+                  ["approval", "Ke schválení"],
+                  ["completed", "Dokončené"],
+                ].map(([value, label]) => (
+                  <FilterChip key={value} active={taskStatusFilter === value} onClick={() => setTaskStatusFilter(value)}>
+                    {label}
+                  </FilterChip>
+                ))}
+              </div>
+              {players.length > 1 ? (
+                <div className="flex flex-wrap gap-1.5" role="group" aria-label="Dítě">
+                  <FilterChip active={taskChildFilter === "all"} onClick={() => setTaskChildFilter("all")}>
+                    Všechny děti
+                  </FilterChip>
+                  {players.map((member) => (
+                    <FilterChip
+                      key={member.id}
+                      active={String(taskChildFilter) === String(member.id)}
+                      onClick={() => setTaskChildFilter(member.id)}
+                    >
+                      {member.username || member.telegram_id}
+                    </FilterChip>
+                  ))}
+                </div>
+              ) : null}
+              <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="group" aria-label="Den">
+                <FilterChip active={taskDateFilter === "all"} onClick={() => setTaskDateFilter("all")}>
+                  Vše
+                </FilterChip>
+                {weekCalendar.map((entry) => (
+                  <FilterChip
+                    key={entry.key}
+                    active={taskDateFilter === entry.key}
+                    onClick={() => setTaskDateFilter(entry.key)}
                   >
-                    <option value="all">Všechny</option>
-                    <option value="pending">Aktivní</option>
-                    <option value="completed">Dokončené</option>
-                    <option value="approval">Čekající na schválení</option>
-                  </select>
-                </label>
-                <label className="block">
-                  <span className="mb-2 block text-xs font-semibold uppercase tracking-[0.2em] text-stone-600">
-                    Dítě
-                  </span>
-                  <select
-                    value={taskChildFilter}
-                    onChange={(event) => setTaskChildFilter(event.target.value)}
-                    className="w-full rounded-2xl border border-stone-300 bg-stone-100 px-4 py-2 text-sm text-stone-900 outline-none transition focus:border-emerald-400"
-                  >
-                    <option value="all">Všechny děti</option>
-                    {players.map((member) => (
-                      <option key={member.id} value={member.id}>
-                        {member.username || member.telegram_id}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    {entry.label} {entry.day}
+                  </FilterChip>
+                ))}
               </div>
               {pendingApprovalTasks.length > 1 ? (
                 <button
                   type="button"
                   onClick={() => handleApproveAll(pendingApprovalTasks)}
-                  className="mb-3 w-full rounded-2xl bg-emerald-400 px-4 py-2.5 text-sm font-black text-stone-950 transition hover:bg-emerald-300"
+                  className="w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-700"
                 >
                   Schválit vše čekající ({pendingApprovalTasks.length})
                 </button>
               ) : null}
-              <div className="mb-4 rounded-2xl border border-stone-200 bg-stone-100 p-3">
-                <div className="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-stone-600">
-                  Týdenní kalendář úkolů
-                </div>
-                <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
-                  <button
-                    type="button"
-                    onClick={() => setTaskDateFilter("all")}
-                    className={`rounded-xl px-2 py-2 text-xs font-bold transition ${
-                      taskDateFilter === "all"
-                        ? "bg-emerald-400 text-stone-950"
-                        : "border border-stone-300 bg-white text-stone-800 hover:border-emerald-400"
-                    }`}
-                  >
-                    Vše
-                  </button>
-                  {weekCalendar.map((entry) => (
-                    <button
-                      key={entry.key}
-                      type="button"
-                      onClick={() => setTaskDateFilter(entry.key)}
-                      className={`rounded-xl px-2 py-2 text-xs font-bold transition ${
-                        taskDateFilter === entry.key
-                          ? "bg-emerald-400 text-stone-950"
-                          : "border border-stone-300 bg-white text-stone-800 hover:border-emerald-400"
-                      }`}
-                    >
-                      <div>{entry.label}</div>
-                      <div className="text-[11px] opacity-80">{entry.day}</div>
-                    </button>
-                  ))}
-                </div>
-              </div>
               {loading ? (
-                <div className="rounded-2xl border border-stone-200 bg-stone-100 px-4 py-8 text-center text-stone-600">
+                <div className="rounded-2xl bg-white px-4 py-8 text-center text-sm text-stone-500">
                   Načítám administraci...
                 </div>
               ) : filteredTasks.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-stone-300 bg-stone-100 px-4 py-8 text-center text-stone-600">
+                <div className="rounded-2xl bg-white px-4 py-8 text-center text-sm text-stone-500">
                   Žádný úkol neodpovídá zvolenému filtru.
                 </div>
               ) : (
-                <div className="grid gap-4">
+                <ul className="space-y-2">
                   {filteredTasks.map((task) => {
                     const assignee = users.find((member) => member.id === task.user_id);
                     const needsApproval = Boolean(task.is_completed && !task.approved);
                     const needsProofReview = Boolean(task.requires_proof && task.ai_flagged && !task.approved);
+                    const dueDay = task.due_date ? task.due_date.split("-") : null;
+                    const meta = [
+                      assignee?.username || assignee?.telegram_id || "Bez přiřazení",
+                      `${task.xp} XP`,
+                      task.gold ? `${task.gold} zlata` : null,
+                      task.is_daily ? "denně" : null,
+                      task.requires_proof ? "📷 s fotkou" : null,
+                      task.due_time ? `v ${task.due_time}` : null,
+                      dueDay && dueDay.length === 3 ? `${Number(dueDay[2])}. ${Number(dueDay[1])}.` : null,
+                    ].filter(Boolean);
                     return (
-                      <article
+                      <li
                         key={task.id}
-                        className="rounded-3xl border border-stone-200 bg-stone-100 p-4 transition hover:border-emerald-500/50"
+                        className={`rounded-2xl bg-white ${
+                          needsApproval ? "border-2 border-amber-400" : "border-2 border-transparent"
+                        }`}
                       >
-                        <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                        <div className="flex items-center gap-2 p-3">
                           <button
                             type="button"
                             onClick={() => handleStartTaskEdit(task)}
-                            className="flex-1 text-left"
+                            className="min-w-0 flex-1 text-left"
                           >
-                            <div className="flex flex-wrap items-center gap-2">
-                              <h3 className="text-lg font-bold text-stone-900">{task.title}</h3>
-                              {task.is_daily ? (
-                                <span className="rounded-full border border-amber-400/30 bg-amber-400/10 px-2 py-1 text-xs font-semibold text-amber-800">
-                                  Denně
-                                </span>
-                              ) : null}
-                              {task.is_completed ? (
-                                <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-1 text-xs font-semibold text-emerald-800">
-                                  Dítětem splněno
-                                </span>
-                              ) : null}
-                              {task.approved ? (
-                                <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-1 text-xs font-semibold text-emerald-800">
-                                  Rodičem schváleno
-                                </span>
-                              ) : null}
-                              {needsApproval ? (
-                                <span className="rounded-full border border-rose-400/30 bg-rose-400/10 px-2 py-1 text-xs font-semibold text-rose-800">
-                                  Čeká na schválení
-                                </span>
-                              ) : null}
-                              {task.requires_proof ? (
-                                <span className="rounded-full border border-fuchsia-400/30 bg-fuchsia-400/10 px-2 py-1 text-xs font-semibold text-fuchsia-800">
-                                  Důkaz povinný
-                                </span>
-                              ) : null}
-                              {task.proof_submitted_at ? (
-                                <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2 py-1 text-xs font-semibold text-emerald-800">
-                                  Důkaz odeslán
-                                </span>
-                              ) : null}
-                              {needsProofReview ? (
-                                <span className="rounded-full border border-orange-400/30 bg-orange-400/10 px-2 py-1 text-xs font-semibold text-orange-800">
-                                  AI příznak: kontrola rodičem
-                                </span>
-                              ) : null}
-                            </div>
-                            <p className="mt-2 text-sm text-stone-600">
-                              {task.description || "Bez doplněného popisu."}
-                            </p>
-                            <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold">
-                              <span className="rounded-full bg-emerald-400/10 px-3 py-1 text-emerald-800">
-                                {task.xp} XP
-                              </span>
-                              <span className="rounded-full bg-yellow-300/10 px-3 py-1 text-yellow-900">
-                                {task.gold} zlata
-                              </span>
-                              <span className="rounded-full bg-stone-100 px-3 py-1 text-stone-700">
-                                {assignee?.username || assignee?.telegram_id || "Bez přiřazení"}
-                              </span>
-                              {task.due_time ? (
-                                <span className="rounded-full bg-sky-400/10 px-3 py-1 text-sky-800">
-                                  Cas {task.due_time}
-                                </span>
-                              ) : null}
-                              {task.due_date ? (
-                                <span className="rounded-full bg-indigo-400/10 px-3 py-1 text-indigo-800">
-                                  Den {task.due_date}
-                                </span>
-                              ) : null}
-                              {task.ai_review_score != null ? (
-                                <span className="rounded-full bg-fuchsia-400/10 px-3 py-1 text-fuchsia-800">
-                                  AI score {task.ai_review_score}
-                                </span>
-                              ) : null}
-                            </div>
-                            {task.ai_review_note ? (
-                              <p className="mt-2 text-xs text-fuchsia-800/80">{task.ai_review_note}</p>
-                            ) : null}
-                            {task.proof_text ? (
-                              <div className="mt-3 rounded-2xl border border-fuchsia-400/30 bg-fuchsia-500/10 px-3 py-2 text-xs text-fuchsia-900">
-                                <span className="font-semibold">Důkaz (text): </span>
-                                {task.proof_text}
-                              </div>
-                            ) : null}
-                            {task.proof_media_url ? (
-                              <div className="mt-3 rounded-2xl border border-emerald-400/30 bg-emerald-500/10 p-3">
-                                <div className="text-xs font-semibold text-emerald-900">Důkaz (foto/video)</div>
-                                {String(task.proof_media_url).startsWith("data:image") ? (
-                                  <img
-                                    src={task.proof_media_url}
-                                    alt={`Důkaz k úkolu ${task.title}`}
-                                    className="mt-2 max-h-72 w-full rounded-xl object-contain"
-                                  />
-                                ) : (
-                                  <a
-                                    href={task.proof_media_url}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="mt-2 inline-block text-xs font-semibold text-emerald-800 underline"
-                                    onClick={(event) => event.stopPropagation()}
-                                  >
-                                    Otevřít přiložený důkaz
-                                  </a>
-                                )}
-                              </div>
-                            ) : null}
-                            <div className="mt-3 text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700">
-                              Klikni pro úpravu úkolu
-                            </div>
-                          </button>
-                          <div className="flex flex-wrap gap-2">
+                            <span className={`block font-semibold ${task.approved ? "text-stone-500" : "text-stone-900"}`}>
+                              {task.title}
+                            </span>
+                            <span className="mt-0.5 block text-xs text-stone-500">{meta.join(" · ")}</span>
                             {needsApproval ? (
-                              <button
-                                type="button"
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  handleApprove(task.id);
-                                }}
-                                disabled={busyTaskId === task.id}
-                                className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 text-sm font-semibold text-emerald-900 transition hover:bg-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-60"
-                              >
-                                {busyTaskId === task.id ? "Schvaluji..." : "Schválit"}
-                              </button>
+                              <span className="mt-0.5 block text-xs font-semibold text-amber-800">Čeká na schválení</span>
+                            ) : task.approved ? (
+                              <span className="mt-0.5 block text-xs font-semibold text-emerald-700">Hotovo</span>
                             ) : null}
+                            {needsProofReview ? (
+                              <span className="mt-0.5 block text-xs font-semibold text-orange-700">
+                                AI doporučuje zkontrolovat
+                              </span>
+                            ) : null}
+                          </button>
+                          {needsApproval ? (
                             <button
                               type="button"
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                handleDeleteTask(task.id);
-                              }}
+                              onClick={() => handleApprove(task.id)}
                               disabled={busyTaskId === task.id}
-                              className="rounded-2xl border border-rose-500/40 bg-rose-500/10 px-4 py-2 text-sm font-semibold text-rose-900 transition hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-60"
+                              className="shrink-0 rounded-xl bg-emerald-600 px-3 py-1.5 text-sm font-bold text-white transition hover:bg-emerald-700 disabled:opacity-60"
                             >
-                              {busyTaskId === task.id ? "Pracuji..." : "Smazat"}
+                              {busyTaskId === task.id ? "Schvaluji..." : "Schválit"}
                             </button>
-                          </div>
+                          ) : null}
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteTask(task.id)}
+                            disabled={busyTaskId === task.id}
+                            className="shrink-0 rounded-lg px-2 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-60"
+                          >
+                            {busyTaskId === task.id ? "Pracuji..." : "Smazat"}
+                          </button>
                         </div>
-                      </article>
+                        {task.proof_text || task.proof_media_url || task.ai_review_note ? (
+                          <div className="space-y-2 border-t border-stone-200 px-3 pb-3 pt-2">
+                            {task.proof_text ? (
+                              <p className="text-sm text-stone-700">„{task.proof_text}“</p>
+                            ) : null}
+                            {task.proof_media_url ? (
+                              String(task.proof_media_url).startsWith("data:image") ? (
+                                <img
+                                  src={task.proof_media_url}
+                                  alt={`Důkaz k úkolu ${task.title}`}
+                                  className="max-h-60 w-full rounded-xl object-contain"
+                                />
+                              ) : (
+                                <a
+                                  href={task.proof_media_url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-block text-xs font-semibold text-emerald-800 underline"
+                                >
+                                  Otevřít přiložený důkaz
+                                </a>
+                              )
+                            ) : null}
+                            {task.ai_review_note ? <p className="text-xs text-stone-500">{task.ai_review_note}</p> : null}
+                          </div>
+                        ) : null}
+                      </li>
                     );
                   })}
-                </div>
+                </ul>
               )}
             </section>
               )}
 
-            {adminTab === "tasks" && <RecurringTasksPanel api={api} players={players} onChanged={onDataChanged} />}
+            {adminTab === "tasks" && (
+              <div className="order-3">
+                <RecurringTasksPanel api={api} players={players} onChanged={onDataChanged} />
+              </div>
+            )}
 
             {adminTab === "rewards" && (
-            <section id="reward-list" className="scroll-mt-6 rounded-3xl border border-stone-200 bg-white p-5">
-              <div className="mb-4">
-                <h2 className="text-xl font-bold text-stone-900">Odměny v obchodě</h2>
-                <p className="mt-1 text-sm text-stone-600">
-                  Položky, které si děti mohou koupit za zlato.
-                </p>
-              </div>
+            <section id="reward-list" className="order-1 scroll-mt-6 space-y-3">
+              <h2 className="text-sm font-black tracking-wide text-stone-600">ODMĚNY V OBCHODĚ</h2>
               {rewards.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-stone-300 bg-stone-100 px-4 py-8 text-center text-stone-600">
+                <div className="rounded-2xl bg-white px-4 py-8 text-center text-sm text-stone-500">
                   Zatím tu nejsou žádné odměny.
                 </div>
               ) : (
-                <div className="grid gap-4">
+                <ul className="space-y-2">
                   {rewards.map((reward) => (
-                    <article
-                      key={reward.id}
-                      className="rounded-3xl border border-stone-200 bg-stone-100 p-4 transition hover:border-emerald-500/50"
-                    >
-                      <div className="flex items-start justify-between gap-4">
-                        <div>
-                          <h3 className="text-lg font-bold text-stone-900">{reward.name}</h3>
-                          <p className="mt-2 text-sm text-stone-600">
-                            {reward.description || "Bez doplněného popisu."}
-                          </p>
-                          <div className="mt-3 inline-flex rounded-full bg-emerald-400/10 px-3 py-1 text-xs font-semibold text-emerald-800">
-                            {reward.cost} zlata
-                          </div>
-                        </div>
-                        <div className="flex shrink-0 flex-col gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleStartRewardEdit(reward)}
-                          aria-label={`Upravit odměnu ${reward.name}`}
-                          className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 text-sm font-semibold text-emerald-900 transition hover:bg-emerald-500/20"
-                        >
-                          Upravit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteReward(reward.id)}
-                          disabled={busyRewardId === reward.id}
-                          className="rounded-2xl border border-rose-500/40 bg-rose-500/10 px-4 py-2 text-sm font-semibold text-rose-900 transition hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                          {busyRewardId === reward.id ? "Pracuji..." : "Smazat"}
-                        </button>
-                        </div>
+                    <li key={reward.id} className="flex items-center gap-2 rounded-2xl bg-white p-3">
+                      <span aria-hidden="true" className="text-xl">🎁</span>
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold text-stone-900">{reward.name}</p>
+                        <p className="text-xs text-stone-500">
+                          {reward.cost} zlata{reward.description ? ` · ${reward.description}` : ""}
+                        </p>
                       </div>
-                    </article>
+                      <button
+                        type="button"
+                        onClick={() => handleStartRewardEdit(reward)}
+                        aria-label={`Upravit odměnu ${reward.name}`}
+                        className="shrink-0 rounded-lg px-2 py-1.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-50"
+                      >
+                        Upravit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteReward(reward.id)}
+                        disabled={busyRewardId === reward.id}
+                        className="shrink-0 rounded-lg px-2 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-60"
+                      >
+                        {busyRewardId === reward.id ? "Pracuji..." : "Smazat"}
+                      </button>
+                    </li>
                   ))}
-                </div>
+                </ul>
               )}
             </section>
               )}
 
             {adminTab === "family" && (
-            <section className="rounded-3xl border border-stone-200 bg-white p-5">
-              <div className="mb-4">
-                <h2 className="text-xl font-bold text-stone-900">Členové rodiny</h2>
-                <p className="mt-1 text-sm text-stone-600">
-                  Spravuj členství v rodině. Odebrání člena smaže všechna jeho data.
-                </p>
-              </div>
+            <section className="order-1 space-y-3">
+              <h2 className="text-sm font-black tracking-wide text-stone-600">ČLENOVÉ RODINY</h2>
               {users.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-stone-300 bg-stone-100 px-4 py-8 text-center text-stone-600">
+                <div className="rounded-2xl bg-white px-4 py-8 text-center text-sm text-stone-500">
                   Zatím tu nejsou žádní členové.
                 </div>
               ) : (
-                <div className="grid gap-3">
+                <ul className="space-y-2">
                   {users.map((member) => (
-                    <article
-                      key={member.id}
-                      className="flex flex-col gap-3 rounded-3xl border border-stone-200 bg-stone-100 px-4 py-3 md:flex-row md:items-center md:justify-between md:gap-4"
-                    >
-                      <div className="flex min-w-0 flex-1 items-center gap-3">
-                        <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-2xl bg-stone-200 text-xl">
+                    <li key={member.id} className="rounded-2xl bg-white p-3">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-stone-100 text-xl">
                           {member.avatar || "👤"}
                         </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="truncate font-bold text-stone-900">
-                              {member.username || member.telegram_id}
-                            </span>
-                            <span className="rounded-full bg-stone-300 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-stone-700">
-                              {member.role}
-                            </span>
-                          </div>
-                          <div className="mt-1 flex gap-3 text-xs text-stone-600">
-                            <span>{member.xp} XP</span>
-                            <span>{member.gold} zlata</span>
-                          </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-semibold text-stone-900">
+                            {member.username || member.telegram_id}
+                            {member.id === user?.id ? <span className="ml-2 text-xs font-bold text-emerald-700">Ty</span> : null}
+                          </p>
+                          <p className="text-xs text-stone-500">
+                            {member.role === "parent" ? "Rodič" : "Dítě"}
+                            {member.role === "parent" ? "" : ` · ${member.xp} XP · ${member.gold} zlata`}
+                          </p>
                         </div>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2 md:flex-shrink-0 md:justify-end">
+                      <div className="mt-2 flex flex-wrap gap-1.5">
                         <button
                           type="button"
                           onClick={() => handleSetMemberPin(member.id)}
                           disabled={busyMemberId === member.id}
-                          className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm font-semibold text-emerald-900 transition hover:bg-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-60"
+                          className="rounded-full bg-stone-100 px-3 py-1.5 text-xs font-bold text-stone-700 transition hover:bg-stone-200 disabled:opacity-60"
                         >
                           {busyMemberId === member.id ? "..." : "Nastavit PIN"}
                         </button>
@@ -2301,7 +2225,7 @@ function Admin({
                             type="button"
                             onClick={() => handleToggleMemberRole(member.id)}
                             disabled={busyMemberId === member.id}
-                            className="rounded-2xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm font-semibold text-amber-900 transition hover:bg-amber-500/20 disabled:cursor-not-allowed disabled:opacity-60"
+                            className="rounded-full bg-stone-100 px-3 py-1.5 text-xs font-bold text-stone-700 transition hover:bg-stone-200 disabled:opacity-60"
                           >
                             {member.role === "parent" ? "Změnit na dítě" : "Udělat rodičem"}
                           </button>
@@ -2311,27 +2235,28 @@ function Admin({
                             type="button"
                             onClick={() => handleDeleteMember(member.id)}
                             disabled={busyMemberId === member.id}
-                            className="rounded-2xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-sm font-semibold text-rose-900 transition hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-60"
+                            className="rounded-full px-3 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-50 disabled:opacity-60"
                           >
                             {busyMemberId === member.id ? "Odebírám..." : "Odebrat"}
                           </button>
-                        ) : (
-                          <span className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-700">
-                            Ty
-                          </span>
-                        )}
+                        ) : null}
                       </div>
-                    </article>
+                    </li>
                   ))}
-                </div>
+                </ul>
               )}
+              <p className="text-xs text-stone-500">Odebrání člena smaže všechna jeho data.</p>
             </section>
               )}
 
             {/* Rodinne vyzvy */}
             {adminTab === "family" && (
-            <section className="rounded-3xl border border-amber-500/30 bg-white p-5">
-              <h2 className="mb-4 text-lg font-black text-amber-800">🏆 Rodinné výzvy a sezónní eventy</h2>
+            <section className="order-2 rounded-2xl bg-white p-4">
+              <details>
+              <summary className="cursor-pointer list-none">
+                <h2 className="text-base font-black text-stone-900">🏆 Rodinné výzvy a sezónní eventy</h2>
+              </summary>
+              <div className="mt-4"></div>
 
               <form onSubmit={handleCreateChallenge} className="mb-4 grid gap-2 sm:grid-cols-2">
                 <input
@@ -2454,15 +2379,17 @@ function Admin({
                   ))
                 )}
               </div>
+              </details>
             </section>
               )}
 
             {adminTab === "family" && (
-              <>
+              <div className="order-5 space-y-4">
+                <h2 className="text-sm font-black tracking-wide text-stone-600">NASTAVENÍ</h2>
                 <QuietHoursSettings />
                 <ChangePinPanel />
                 <DataPrivacyPanel />
-              </>
+              </div>
             )}
           </div>
         </div>

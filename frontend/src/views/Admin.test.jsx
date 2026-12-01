@@ -167,6 +167,7 @@ test("vytvori novou odmenu", async () => {
   );
   await user.click(screen.getByRole("button", { name: "Záložka Odměny" }));
 
+  await user.click(screen.getByRole("button", { name: "+ Přidat odměnu" }));
   await screen.findByText("Nová odměna");
   const rewardSection = screen.getByText("Nová odměna").closest("section");
   const rewardQueries = within(rewardSection);
@@ -377,6 +378,7 @@ test("vygeneruje navrh odmeny pomoci AI a umi ho prevzit", async () => {
   );
   await user.click(screen.getByRole("button", { name: "Záložka Odměny" }));
 
+  await user.click(screen.getByRole("button", { name: "+ Přidat odměnu" }));
   await screen.findByText("Nová odměna");
   const rewardSection = screen.getByText("Nová odměna").closest("section");
   await user.type(within(rewardSection).getByRole("textbox", { name: /popis/i }), "Vecer s filmem a popcornem");

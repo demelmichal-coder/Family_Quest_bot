@@ -108,7 +108,7 @@ test("dokonci ukol a ukaze potvrzeni", async () => {
     />
   );
 
-  await appUser.click(screen.getByRole("button", { name: /Uklid odpoledne/ }));
+  await appUser.click(screen.getByRole("button", { name: /Uklid odpoledne/, expanded: false }));
   expect(screen.getByText("Stul a lego")).toBeInTheDocument();
   await appUser.click(screen.getByRole("button", { name: "Splnit" }));
 
@@ -176,7 +176,7 @@ test("u ukolu s dukazem umozni odeslat text dukazu a dokoncit ukol", async () =>
     />
   );
 
-  await appUser.click(screen.getByRole("button", { name: /Uklidit pokoj dukaz/ }));
+  await appUser.click(screen.getByRole("button", { name: /Uklidit pokoj dukaz/, expanded: false }));
   await appUser.click(screen.getByRole("button", { name: "Vyfotit a splnit" }));
 
   expect(await screen.findByText("Důkaz splnění úkolu")).toBeInTheDocument();

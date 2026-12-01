@@ -71,6 +71,7 @@ function PlanRow({ task, readOnly, busy, expanded, onToggle, onComplete }) {
   const finished = status !== "open";
   const needsPhoto = task.requires_proof && !task.proof_submitted_at;
   const panelId = `task-detail-${task.id}`;
+  const canComplete = !finished && !readOnly;
 
   const meta = [
     status === "done" ? "Hotovo" : status === "waiting" ? "Čeká na schválení" : null,
@@ -84,14 +85,29 @@ function PlanRow({ task, readOnly, busy, expanded, onToggle, onComplete }) {
         !finished && task.requires_proof ? "border-2 border-amber-400" : "border-2 border-transparent"
       }`}
     >
+      <div className="flex items-center">
+      {canComplete ? (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onComplete}
+          aria-label={needsPhoto ? `Vyfotit a splnit: ${task.title}` : `Splnit: ${task.title}`}
+          className="shrink-0 py-3 pl-3 pr-1 disabled:opacity-60"
+        >
+          <StatusIcon status={status} />
+        </button>
+      ) : (
+        <span className="shrink-0 py-3 pl-3 pr-1">
+          <StatusIcon status={status} />
+        </span>
+      )}
       <button
         type="button"
         aria-expanded={expanded}
         aria-controls={panelId}
         onClick={onToggle}
-        className="flex w-full items-center gap-3 p-3 text-left"
+        className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-2 pr-3 text-left"
       >
-        <StatusIcon status={status} />
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-x-2">
             {task.assignee_name ? (
@@ -112,6 +128,7 @@ function PlanRow({ task, readOnly, busy, expanded, onToggle, onComplete }) {
           ⌄
         </span>
       </button>
+      </div>
 
       {expanded ? (
         <div id={panelId} className="border-t border-stone-200 px-3 pb-3 pt-3">

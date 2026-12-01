@@ -54,8 +54,8 @@ export default function WishInbox({ onChanged, onCount, compact = false }) {
   if (compact && wishes.length === 0 && !message && !error) return null;
 
   return (
-    <section id="wish-inbox" className="rounded-3xl bg-white p-5" aria-label="Přání dětí">
-      <h2 className="text-xl font-bold text-stone-900">Přání dětí</h2>
+    <section id="wish-inbox" className="rounded-2xl bg-white p-4" aria-label="Přání dětí">
+      <h2 className="text-base font-black text-stone-900">Přání dětí</h2>
       <p className="mt-1 text-sm text-stone-600">Schválené přání se objeví v obchodě s cenou, kterou určíš.</p>
       {error ? <p className="mt-2 text-sm font-semibold text-rose-700">{error}</p> : null}
       {message ? <p className="mt-2 text-sm font-semibold text-emerald-700">{message}</p> : null}

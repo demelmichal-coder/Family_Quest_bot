@@ -75,8 +75,8 @@ export default function FamilyGoalCard({ isParent = false }) {
   if (!goal && !isParent) return null;
 
   return (
-    <section className="rounded-3xl border border-amber-400/40 bg-white p-4" aria-label="Rodinný cíl">
-      <h2 className="text-lg font-black text-stone-900">Rodinný cíl</h2>
+    <section className="rounded-2xl bg-white p-4" aria-label="Rodinný cíl">
+      <h2 className="text-base font-black text-stone-900">Rodinný cíl</h2>
       {error ? <p className="mt-2 text-sm font-semibold text-rose-700">{error}</p> : null}
       {message ? <p className="mt-2 text-sm font-semibold text-emerald-700">{message}</p> : null}
 

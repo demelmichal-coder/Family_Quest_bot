@@ -70,8 +70,8 @@ export default function WeeklyOverview() {
   }
 
   return (
-    <section className="rounded-3xl border border-stone-300 bg-white p-4" aria-label="Týdenní přehled">
-      <h2 className="text-lg font-black text-stone-900">Týdenní přehled</h2>
+    <section className="rounded-2xl bg-white p-4" aria-label="Týdenní přehled">
+      <h2 className="text-base font-black text-stone-900">Týdenní přehled</h2>
 
       {ranking.length > 0 ? (
         <ol className="mt-3 space-y-1" aria-label="Žebříček dětí">
