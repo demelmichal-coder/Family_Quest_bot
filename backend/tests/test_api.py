@@ -991,6 +991,7 @@ def test_chest_opens_once_after_all_routines_done(monkeypatch):
     assert r.status_code == 200
     assert r.json()["gold"] == 12
     assert r.json()["user"]["gold"] == 22
+    assert r.json()["xp"] == 10
 
     assert client.get("/game/chest-status", headers=headers).json()["opened"] is True
     assert client.post("/game/open-chest", headers=headers).status_code == 400

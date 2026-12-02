@@ -5,6 +5,7 @@ export default function DailyChest({ api, refreshKey = 0, onOpened }) {
   const [status, setStatus] = useState(null);
   const [busy, setBusy] = useState(false);
   const [reward, setReward] = useState(null);
+  const [rewardXp, setRewardXp] = useState(0);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -27,6 +28,7 @@ export default function DailyChest({ api, refreshKey = 0, onOpened }) {
     try {
       const response = await api("/game/open-chest", { method: "POST" });
       setReward(response.gold);
+      setRewardXp(response.xp || 0);
       setStatus((current) => ({ ...(current || {}), available: false, opened: true }));
       onOpened?.(response);
     } catch (openError) {
@@ -44,7 +46,7 @@ export default function DailyChest({ api, refreshKey = 0, onOpened }) {
         <p className="text-3xl" aria-hidden="true">
           🎁
         </p>
-        <p className="font-black text-amber-950">V truhle bylo {reward} zlata!</p>
+        <p className="font-black text-amber-950">V truhle bylo {reward} zlata{rewardXp ? ` a ${rewardXp} XP` : ""}!</p>
         <p className="text-xs text-amber-900">Zítra se otevře další.</p>
       </section>
     );
@@ -65,7 +67,7 @@ export default function DailyChest({ api, refreshKey = 0, onOpened }) {
           🎁
         </p>
         <p className="font-black text-amber-950">Dnešek máš celý hotový!</p>
-        <p className="text-xs text-amber-900">Na tebe čeká denní truhla s překvapením.</p>
+        <p className="text-xs text-amber-900">Čeká na tebe denní truhla se zlatem a bonusem XP.</p>
         <button
           type="button"
           onClick={open}

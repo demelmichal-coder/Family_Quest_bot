@@ -52,6 +52,7 @@ APP_TIMEZONE = ZoneInfo("Europe/Prague")
 CHEST_MARKER = "__denni_truhla__"
 CHEST_MIN_GOLD = 5
 CHEST_MAX_GOLD = 20
+CHEST_BONUS_XP = 10
 
 STREAK_BONUSES = {3: 10, 7: 25, 14: 50, 30: 100}
 PARENT_CHAT_ID = os.getenv("PARENT_CHAT_ID", "").strip()
@@ -654,10 +655,16 @@ def open_chest(
 
     gold = random.randint(CHEST_MIN_GOLD, CHEST_MAX_GOLD)
     db_user.gold += gold
+    db_user.xp += CHEST_BONUS_XP
     db.add(RewardPurchase(reward_name=CHEST_MARKER, cost=0, user_id=db_user.id))
     db.commit()
     db.refresh(db_user)
-    return {"detail": f"V truhle bylo {gold} zlata!", "gold": gold, "user": db_user}
+    return {
+        "detail": f"V truhle bylo {gold} zlata a {CHEST_BONUS_XP} XP!",
+        "gold": gold,
+        "xp": CHEST_BONUS_XP,
+        "user": db_user,
+    }
 
 
 @router.get("/leaderboard", summary="Zebricek clenov rodiny podle XP", response_model=list[LeaderboardEntry])

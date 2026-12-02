@@ -206,6 +206,7 @@ class ChestStatusRead(BaseModel):
 class OpenChestResponse(BaseModel):
     detail: str
     gold: int
+    xp: int = 0
     user: UserRead
 
 
