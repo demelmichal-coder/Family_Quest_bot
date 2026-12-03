@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 import hmac
 import json
@@ -1005,3 +1006,35 @@ def test_chest_not_available_without_routines():
     headers = {"X-Telegram-Id": "kid-1"}
     assert client.get("/game/chest-status", headers=headers).json()["available"] is False
     assert client.post("/game/open-chest", headers=headers).status_code == 400
+
+
+def test_parent_can_praise_and_penalize_child(monkeypatch):
+    import api.game as game_module
+
+    monkeypatch.setattr(game_module, "send_push_to_user_by_id", lambda *a, **k: None)
+    monkeypatch.setattr(game_module, "send_telegram_message", lambda *a, **k: asyncio.sleep(0))
+    family_id = seed_family()
+    seed_user("parent-1", "parent", "Mama", family_id=family_id)
+    kid_id = seed_user("kid-1", "child", "Kid", gold=10, family_id=family_id)
+    parent = {"X-Telegram-Id": "parent-1"}
+    kid = {"X-Telegram-Id": "kid-1"}
+
+    r = client.post("/game/parent-note", headers=parent, json={"user_id": kid_id, "kind": "praise", "amount": 5, "text": "Skvělá pomoc"})
+    assert r.status_code == 200 and r.json()["gold"] == 15 and r.json()["amount"] == 5
+
+    # trest nesmi poslat zlato pod nulu
+    r = client.post("/game/parent-note", headers=parent, json={"user_id": kid_id, "kind": "penalty", "amount": 50, "text": "Hádka | s bráchou"})
+    assert r.status_code == 200 and r.json()["gold"] == 0 and r.json()["amount"] == -15
+
+    notes = client.get("/game/my-notes", headers=kid).json()
+    assert [n["kind"] for n in notes] == ["penalty", "praise"]
+    assert notes[0]["text"] == "Hádka | s bráchou" and notes[0]["amount"] == -15
+    # poznamky nejsou nakupy
+    assert client.get("/game/purchase-history", headers=kid).json() == []
+
+    # prazdna zprava bez zlata, dite a cizi rodina
+    assert client.post("/game/parent-note", headers=parent, json={"user_id": kid_id, "kind": "praise", "amount": 0}).status_code == 400
+    assert client.post("/game/parent-note", headers=kid, json={"user_id": kid_id, "kind": "praise", "amount": 5}).status_code == 403
+    other_family = seed_family("Jina", "XYZ789")
+    other_kid = seed_user("kid-2", "child", "Other", family_id=other_family)
+    assert client.post("/game/parent-note", headers=parent, json={"user_id": other_kid, "kind": "praise", "amount": 5}).status_code == 403

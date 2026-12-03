@@ -1095,6 +1095,23 @@ function Admin({
     }
   }
 
+  async function handleGiveNote(childId, note) {
+    setError("");
+    setMessage("");
+    try {
+      const response = await api("/game/parent-note", {
+        method: "POST",
+        body: { user_id: childId, kind: note.kind, amount: note.amount, text: note.text || null },
+      });
+      setMessage(response?.detail || "Odesláno.");
+      await onDataChanged();
+      return true;
+    } catch (noteError) {
+      setError(getErrorMessage(noteError, "Zprávu se nepodařilo odeslat."));
+      return false;
+    }
+  }
+
   async function handleResetDaily() {
     setError("");
     setMessage("");
@@ -1212,6 +1229,7 @@ function Admin({
               wishes={<WishInbox compact onChanged={onDataChanged} onCount={setWishCount} />}
               onApprove={handleApprove}
               onReturn={handleReturn}
+              onGiveNote={handleGiveNote}
               onApproveAll={() => handleApproveAll(pendingApprovalTasks)}
               onOpenTasks={() => setAdminTab("tasks")}
             />

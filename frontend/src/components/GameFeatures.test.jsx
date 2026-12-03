@@ -6,6 +6,9 @@ import SavingsGoal from "./SavingsGoal";
 import BadgeShelf from "./BadgeShelf";
 import DailyChest from "./DailyChest";
 import CelebrationPop from "./CelebrationPop";
+import ParentNotes from "./ParentNotes";
+import NewBadgePop from "./NewBadgePop";
+import ParentNoteForm from "./ParentNoteForm";
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -69,4 +72,49 @@ test("oslava ukaze XP a zlato i konec dne", () => {
   render(<CelebrationPop celebration={{ xp: 15, gold: 5, dayDone: true }} onDone={() => {}} />);
   expect(screen.getByText("+15 XP · +5 zlata")).toBeInTheDocument();
   expect(screen.getByText(/Dnešek máš celý hotový/)).toBeInTheDocument();
+});
+
+test("zpravy od rodicu: ukaze pochvalu a po potvrzeni zmizi", async () => {
+  const user = userEvent.setup();
+  const api = vi.fn().mockResolvedValue([
+    { id: 7, kind: "praise", amount: 5, text: "Skvělá pomoc" },
+    { id: 6, kind: "penalty", amount: -3, text: "Hádka" },
+  ]);
+  render(<ParentNotes api={api} userId={2} />);
+  expect(await screen.findByText(/Pochvala od rodičů · \+5 zlata/)).toBeInTheDocument();
+  expect(screen.getByText("Skvělá pomoc")).toBeInTheDocument();
+  expect(screen.getByText(/-3 zlata/)).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Rozumím" }));
+  expect(screen.queryByText("Skvělá pomoc")).not.toBeInTheDocument();
+  expect(window.localStorage.getItem("fq_notes_seen_2")).toBe("7");
+});
+
+test("zpravy od rodicu: uz potvrzene se neukazuji", async () => {
+  window.localStorage.setItem("fq_notes_seen_2", "7");
+  const api = vi.fn().mockResolvedValue([{ id: 7, kind: "praise", amount: 5, text: "Skvělá pomoc" }]);
+  render(<ParentNotes api={api} userId={2} />);
+  await waitFor(() => expect(api).toHaveBeenCalled());
+  expect(screen.queryByText("Skvělá pomoc")).not.toBeInTheDocument();
+});
+
+test("novy odznak: ukaze nazev a zavre se tlacitkem", async () => {
+  const user = userEvent.setup();
+  const onDone = vi.fn();
+  render(<NewBadgePop badges={[{ id: "a", title: "První kroky", description: "Dokončit 1 misi." }]} onDone={onDone} />);
+  expect(screen.getByText("První kroky")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Super!" }));
+  expect(onDone).toHaveBeenCalled();
+});
+
+test("formular pochvaly: bez zpravy a zlata se neodesle, jinak preda data", async () => {
+  const user = userEvent.setup();
+  const onSubmit = vi.fn();
+  render(<ParentNoteForm childName="Honza" kind="penalty" onSubmit={onSubmit} onCancel={vi.fn()} />);
+  await user.click(screen.getByRole("button", { name: "Udělit trest" }));
+  expect(screen.getByRole("alert")).toBeInTheDocument();
+  expect(onSubmit).not.toHaveBeenCalled();
+  await user.click(screen.getByRole("button", { name: "−10" }));
+  await user.type(screen.getByRole("textbox", { name: "Zpráva dítěti" }), "Hádka");
+  await user.click(screen.getByRole("button", { name: "Udělit trest" }));
+  expect(onSubmit).toHaveBeenCalledWith({ kind: "penalty", amount: 10, text: "Hádka" });
 });

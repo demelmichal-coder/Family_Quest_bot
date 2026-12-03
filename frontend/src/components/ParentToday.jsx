@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import ParentNoteForm from "./ParentNoteForm";
 import ReturnReasonForm from "./ReturnReasonForm";
 
 function greeting(hour) {
@@ -121,8 +122,11 @@ export default function ParentToday({
   onReturn,
   onApproveAll,
   onOpenTasks,
+  onGiveNote,
   today = new Date(),
 }) {
+  const [noteFor, setNoteFor] = useState(null);
+  const [noteBusy, setNoteBusy] = useState(false);
   const waiting = pendingTasks.length + wishCount;
   const nameOf = (userId) => players.find((child) => child.id === userId)?.username || "Dítě";
 
@@ -198,6 +202,42 @@ export default function ParentToday({
                   >
                     <div className="h-2 rounded-full bg-emerald-500" style={{ width: `${percent}%` }} />
                   </div>
+                  {onGiveNote ? (
+                    <div className="mt-2 flex gap-2">
+                      {[["praise", "🌟 Pochvala"], ["penalty", "⚠️ Trest"]].map(([kind, label]) => (
+                        <button
+                          key={kind}
+                          type="button"
+                          aria-label={`${kind === "praise" ? "Pochvala" : "Trest"}: ${child.username}`}
+                          aria-expanded={noteFor?.id === child.id && noteFor?.kind === kind}
+                          onClick={() =>
+                            setNoteFor((current) => (current?.id === child.id && current?.kind === kind ? null : { id: child.id, kind }))
+                          }
+                          className="rounded-full border border-stone-300 px-3 py-1 text-xs font-bold text-stone-700 transition hover:bg-stone-50"
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                  {noteFor?.id === child.id ? (
+                    <ParentNoteForm
+                      key={noteFor.kind}
+                      childName={child.username}
+                      kind={noteFor.kind}
+                      busy={noteBusy}
+                      onCancel={() => setNoteFor(null)}
+                      onSubmit={async (note) => {
+                        setNoteBusy(true);
+                        try {
+                          const ok = await onGiveNote(child.id, note);
+                          if (ok !== false) setNoteFor(null);
+                        } finally {
+                          setNoteBusy(false);
+                        }
+                      }}
+                    />
+                  ) : null}
                 </div>
               );
             })}

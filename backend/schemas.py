@@ -1,6 +1,6 @@
 
 from datetime import date, datetime
-from typing import Optional, List
+from typing import Literal, Optional, List
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -298,6 +298,27 @@ class TaskProofSubmit(BaseModel):
 
 class TaskReturn(BaseModel):
     reason: Optional[str] = Field(default=None, max_length=300)
+
+
+class ParentNoteCreate(BaseModel):
+    user_id: int
+    kind: Literal["praise", "penalty"]
+    amount: int = Field(default=0, ge=0, le=100)
+    text: Optional[str] = Field(default=None, max_length=200)
+
+
+class ParentNoteResponse(BaseModel):
+    detail: str
+    amount: int
+    gold: int
+
+
+class ParentNoteRead(BaseModel):
+    id: int
+    kind: str
+    amount: int
+    text: str
+    created_at: Optional[datetime] = None
 
 
 class TaskProofReview(BaseModel):

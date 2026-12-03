@@ -37,6 +37,9 @@ from schemas import (
     SeasonProgressRead,
     TaskProofReview,
     TaskProofSubmit,
+    ParentNoteCreate,
+    ParentNoteRead,
+    ParentNoteResponse,
     TaskReturn,
     TaskRead,
 )
@@ -50,6 +53,9 @@ APP_TIMEZONE = ZoneInfo("Europe/Prague")
 
 # Denni truhla: znacka v RewardPurchase (cost 0) hlida, ze se otevre jen jednou za den.
 CHEST_MARKER = "__denni_truhla__"
+# Vsechny interni znacky v RewardPurchase zacinaji timto prefixem a nejsou nakupem.
+INTERNAL_PREFIX = "__"
+NOTE_PREFIX = "__poznamka__"
 CHEST_MIN_GOLD = 5
 CHEST_MAX_GOLD = 20
 CHEST_BONUS_XP = 10
@@ -326,6 +332,65 @@ def return_task(
     return {"detail": "Úkol vrácen dítěti k opravě."}
 
 
+@router.post("/parent-note", summary="Pochvala nebo trest od rodice", response_model=ParentNoteResponse)
+def give_parent_note(
+    body: ParentNoteCreate,
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db),
+    current_user=Depends(require_role(ROLE_PARENT)),
+):
+    child = db.query(User).filter(User.id == body.user_id).first()
+    if not child:
+        raise HTTPException(status_code=404, detail="Dítě nenalezeno.")
+    if child.family_id != current_user.family_id:
+        raise HTTPException(status_code=403, detail="Nelze hodnotit člena jiné rodiny.")
+    if child.role != ROLE_CHILD:
+        raise HTTPException(status_code=400, detail="Pochvalu nebo trest lze dát jen dítěti.")
+
+    text = " ".join((body.text or "").split())
+    if body.amount == 0 and not text:
+        raise HTTPException(status_code=400, detail="Napiš zprávu nebo zadej množství zlata.")
+
+    if body.kind == "praise":
+        delta = body.amount
+    else:
+        delta = -min(body.amount, child.gold)  # zlato nikdy nejde pod nulu
+    child.gold += delta
+    db.add(RewardPurchase(reward_name=f"{NOTE_PREFIX}|{body.kind}|{text}", cost=delta, user_id=child.id))
+    db.commit()
+    db.refresh(child)
+
+    amount_text = f" ({'+' if delta > 0 else ''}{delta} zlata)" if delta else ""
+    if body.kind == "praise":
+        title, icon = "Pochvala od rodičů", "🌟"
+    else:
+        title, icon = "Upozornění od rodičů", "⚠️"
+    message = f"{text}{amount_text}".strip() or title
+    background_tasks.add_task(asyncio.run, send_telegram_message(child.telegram_id, f"{icon} {title}: {message}"))
+    background_tasks.add_task(send_push_to_user_by_id, child.id, title, message, "/")
+    return {"detail": "Pochvala odeslána." if body.kind == "praise" else "Upozornění odesláno.", "amount": delta, "gold": child.gold}
+
+
+@router.get("/my-notes", summary="Posledni pochvaly a tresty od rodicu", response_model=list[ParentNoteRead])
+def my_notes(
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user),
+):
+    rows = (
+        db.query(RewardPurchase)
+        .filter(RewardPurchase.user_id == current_user.id, RewardPurchase.reward_name.startswith(NOTE_PREFIX, autoescape=True))
+        .order_by(RewardPurchase.purchased_at.desc(), RewardPurchase.id.desc())
+        .limit(10)
+        .all()
+    )
+    notes = []
+    for row in rows:
+        _, _, rest = row.reward_name.partition("|")
+        kind, _, text = rest.partition("|")
+        notes.append({"id": row.id, "kind": kind, "amount": row.cost, "text": text, "created_at": row.purchased_at})
+    return notes
+
+
 @router.post("/submit-proof/{task_id}", summary="Odeslat dukaz splneni ukolu", response_model=TaskRead)
 def submit_task_proof(
     task_id: int,
@@ -581,13 +646,13 @@ def purchase_history(
             ]
             return (
                 db.query(RewardPurchase)
-                .filter(RewardPurchase.user_id.in_(family_user_ids), RewardPurchase.reward_name != CHEST_MARKER)
+                .filter(RewardPurchase.user_id.in_(family_user_ids), ~RewardPurchase.reward_name.startswith(INTERNAL_PREFIX, autoescape=True))
                 .order_by(RewardPurchase.purchased_at.desc())
                 .all()
             )
     return (
         db.query(RewardPurchase)
-        .filter(RewardPurchase.user_id == current_user.id, RewardPurchase.reward_name != CHEST_MARKER)
+        .filter(RewardPurchase.user_id == current_user.id, ~RewardPurchase.reward_name.startswith(INTERNAL_PREFIX, autoescape=True))
         .order_by(RewardPurchase.purchased_at.desc())
         .all()
     )
@@ -1113,7 +1178,7 @@ def engagement_summary(
         db.query(func.count(RewardPurchase.id))
         .filter(
             RewardPurchase.user_id.in_(child_ids),
-            RewardPurchase.reward_name != CHEST_MARKER,
+            ~RewardPurchase.reward_name.startswith(INTERNAL_PREFIX, autoescape=True),
             RewardPurchase.purchased_at >= period_start,
             RewardPurchase.purchased_at <= period_end,
         )

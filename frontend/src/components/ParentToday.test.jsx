@@ -74,3 +74,22 @@ describe("ParentToday", () => {
     expect(onReturn).toHaveBeenCalledWith(1, "Chybí fotka");
   });
 });
+
+test("rodic muze dite pochvalit a posle pochvalu s textem", async () => {
+  const user = userEvent.setup();
+  const onGiveNote = vi.fn().mockResolvedValue(true);
+  render(
+    <ParentToday
+      parentName="Máma"
+      players={[{ id: 2, username: "Honza" }]}
+      tasks={[]}
+      pendingTasks={[]}
+      onApprove={vi.fn()}
+      onGiveNote={onGiveNote}
+    />
+  );
+  await user.click(screen.getByRole("button", { name: "Pochvala: Honza" }));
+  await user.type(screen.getByRole("textbox", { name: "Zpráva dítěti" }), "Skvělá pomoc");
+  await user.click(screen.getByRole("button", { name: "Pochválit" }));
+  expect(onGiveNote).toHaveBeenCalledWith(2, { kind: "praise", amount: 5, text: "Skvělá pomoc" });
+});

@@ -20,6 +20,8 @@ import SavingsGoal from "../components/SavingsGoal";
 import BadgeShelf from "../components/BadgeShelf";
 import DailyChest from "../components/DailyChest";
 import CelebrationPop from "../components/CelebrationPop";
+import NewBadgePop from "../components/NewBadgePop";
+import ParentNotes from "../components/ParentNotes";
 import ChangePinPanel from "../components/ChangePinPanel";
 import FamilyGoalCard from "../components/FamilyGoalCard";
 import QuietHoursSettings from "../components/QuietHoursSettings";
@@ -193,6 +195,7 @@ function Dashboard({
   const [showConfetti, setShowConfetti] = useState(false);
   const [celebration, setCelebration] = useState(null);
   const [chestRefresh, setChestRefresh] = useState(0);
+  const [newBadges, setNewBadges] = useState([]);
   const [tab, setTab] = useState(DASHBOARD_TAB_MISSIONS);
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
   const [showLevelUpBanner, setShowLevelUpBanner] = useState(false);
@@ -277,6 +280,38 @@ function Dashboard({
     previousLevelRef.current = level;
     return undefined;
   }, [level]);
+
+  // Nový odznak: první načtení jen uloží stav, další odznaky se oslaví.
+  useEffect(() => {
+    if (!user?.id || achievements.length === 0) return;
+    const key = `fq_badges_seen_${user.id}`;
+    let seen = null;
+    try {
+      const raw = window.localStorage.getItem(key);
+      seen = raw === null ? null : JSON.parse(raw);
+    } catch {
+      seen = null;
+    }
+    const unlocked = achievements.filter((item) => item.unlocked);
+    const save = () => {
+      try {
+        window.localStorage.setItem(key, JSON.stringify(unlocked.map((item) => item.id)));
+      } catch {
+        // bez localStorage se oslava jen může zopakovat
+      }
+    };
+    if (!Array.isArray(seen)) {
+      save();
+      return;
+    }
+    const fresh = unlocked.filter((item) => !seen.includes(item.id));
+    if (fresh.length > 0) {
+      save();
+      setNewBadges(fresh);
+      setShowConfetti(true);
+      window.setTimeout(() => setShowConfetti(false), 2600);
+    }
+  }, [achievements, user?.id]);
 
   function openProofComposer(task) {
     setProofDraft({
@@ -502,6 +537,7 @@ function Dashboard({
     >
       <ConfettiReward show={showConfetti} />
       <CelebrationPop celebration={celebration} onDone={() => setCelebration(null)} />
+      <NewBadgePop badges={newBadges} onDone={() => setNewBadges([])} />
       <div className="relative z-10 mx-auto flex max-w-6xl flex-col gap-6">
         <div className="flex flex-wrap items-start justify-end gap-2">
           <InstallAppButton variant="light" />
@@ -626,6 +662,7 @@ function Dashboard({
               streak={user?.current_streak || 0}
               leagueName={myLeague?.name}
             />
+            <ParentNotes api={api} userId={user?.id} refreshKey={chestRefresh} />
             <DayPlan
               tasks={planTasks}
               title="Dnešní mise"
